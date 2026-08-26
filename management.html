@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Management — Sole & Soul</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- NAVBAR -->
+  <nav>
+    <a href="home.html" class="nav-logo">Sole <span>&</span> Soul</a>
+    <ul class="nav-links">
+      <li><a href="home.html">View Store</a></li>
+    </ul>
+    <button class="btn-primary" id="logout-btn" style="font-size:.85rem; padding:.5rem 1.2rem">Log Out</button>
+  </nav>
+
+  <div class="mgmt-layout">
+
+    <!-- HEADER -->
+    <div class="mgmt-header">
+      <h1>Owner Dashboard</h1>
+      <span style="font-size:.88rem; color:var(--forest)">Manage your products & orders</span>
+    </div>
+
+    <!-- STATS ROW -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-num" id="stat-products">0</div>
+        <div class="stat-label">Active Products</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-orders">0</div>
+        <div class="stat-label">Open Orders</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num" id="stat-revenue">R0</div>
+        <div class="stat-label">Total Order Value</div>
+      </div>
+    </div>
+
+    <!-- MAIN GRID -->
+    <div class="mgmt-grid">
+
+      <!-- LEFT: ADD / EDIT PRODUCT -->
+      <div>
+        <div class="mgmt-card">
+          <h2 id="form-title">Add New Shoe</h2>
+
+          <input type="hidden" id="edit-id">
+
+          <!-- Image Upload -->
+          <div class="form-group">
+            <label>Product Image</label>
+            <img id="img-preview" src="" alt="Preview">
+            <div class="img-upload-area" id="upload-area">
+              <input type="file" id="img-file" accept="image/*" onchange="handleImageUpload(this)">
+              <div class="upload-icon">📁</div>
+              <p>Click to upload image</p>
+              <p class="upload-hint">JPG, PNG, WEBP — max 5MB</p>
+            </div>
+            <div class="form-group" style="margin-top:.6rem">
+              <label style="font-size:.78rem; color:var(--forest)">Or paste image URL:</label>
+              <input type="url" id="img-url" placeholder="https://..." oninput="previewUrl(this.value)">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Shoe Name *</label>
+            <input type="text" id="f-name" placeholder="e.g. Terra Drift Runner">
+          </div>
+
+          <div class="form-group">
+            <label>Category *</label>
+            <select id="f-category">
+              <option value="">Select category</option>
+              <option>Running</option>
+              <option>Casual</option>
+              <option>Lifestyle</option>
+              <option>Sport</option>
+              <option>Boots</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Description</label>
+            <textarea id="f-desc" placeholder="Short product description..."></textarea>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem">
+            <div class="form-group">
+              <label>Price (R) *</label>
+              <input type="number" id="f-price" placeholder="1299" min="0">
+            </div>
+            <div class="form-group">
+              <label>Original Price (R)</label>
+              <input type="number" id="f-original" placeholder="Optional" min="0">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Available Sizes (comma-separated)</label>
+            <input type="text" id="f-sizes" placeholder="37, 38, 39, 40, 41, 42, 43">
+          </div>
+
+          <div class="form-group">
+            <label>Badge</label>
+            <select id="f-badge">
+              <option value="">None</option>
+              <option value="New">New</option>
+              <option value="Sale">Sale</option>
+              <option value="Hot">Hot</option>
+              <option value="Limited">Limited</option>
+            </select>
+          </div>
+
+          <div style="display:flex; gap:.8rem">
+            <button class="btn-full" id="save-btn" onclick="saveProduct()">Save Product</button>
+            <button class="btn-secondary" id="cancel-btn" onclick="resetForm()" style="white-space:nowrap; padding:.9rem 1.2rem; border-radius:50px; display:none">Cancel</button>
+          </div>
+
+          <div class="auth-error" id="form-error" style="margin-top:.8rem"></div>
+          <div id="form-success" style="background:#D1FAE5;border:1px solid #6EE7B7;color:#065F46;border-radius:var(--radius);padding:.7rem 1rem;font-size:.88rem;margin-top:.8rem;display:none"></div>
+        </div>
+      </div>
+
+      <!-- RIGHT: PRODUCT LIST + ORDERS -->
+      <div style="display:flex; flex-direction:column; gap:1.5rem;">
+
+        <!-- Products Table -->
+        <div class="mgmt-card">
+          <h2>Current Products</h2>
+          <div style="overflow-x:auto">
+            <table class="products-table" id="products-table">
+              <thead>
+                <tr>
+                  <th>Image</th>
+                  <th>Name</th>
+                  <th>Category</th>
+                  <th>Price</th>
+                  <th>Status</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="products-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Orders Panel -->
+        <div class="mgmt-card">
+          <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem; padding-bottom:.8rem; border-bottom:1px solid var(--beige)">
+            <h2 style="margin:0; border:none; padding:0">Recent Orders</h2>
+            <button onclick="clearOrders()" style="font-size:.78rem; color:var(--terracotta); background:none; border:none; cursor:pointer; font-family:var(--font-body)">Clear All</button>
+          </div>
+          <div class="orders-list" id="orders-list">
+            <p style="color:var(--sand); font-size:.88rem; text-align:center; padding:1rem">No orders yet.</p>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <script src="shoes.js"></script>
+  <script>
+    // ── AUTH GUARD ──
+    if (localStorage.getItem("ss_admin") !== "true") {
+      window.location.href = "login.html";
+    }
+
+    document.getElementById("logout-btn").addEventListener("click", () => {
+      localStorage.removeItem("ss_admin");
+      window.location.href = "login.html";
+    });
+
+    // ── IMAGE HANDLING ──
+    let currentImageData = "";
+
+    function handleImageUpload(input) {
+      const file = input.files[0];
+      if (!file) return;
+      if (file.size > 5 * 1024 * 1024) { alert("Image too large. Max 5MB."); return; }
+      const reader = new FileReader();
+      reader.onload = e => {
+        currentImageData = e.target.result;
+        showPreview(currentImageData);
+        document.getElementById("img-url").value = "";
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function previewUrl(url) {
+      if (url) {
+        currentImageData = url;
+        showPreview(url);
+      }
+    }
+
+    function showPreview(src) {
+      const preview = document.getElementById("img-preview");
+      preview.src = src;
+      preview.style.display = "block";
+      document.getElementById("upload-area").style.display = "none";
+    }
+
+    function clearImagePreview() {
+      currentImageData = "";
+      const preview = document.getElementById("img-preview");
+      preview.src = "";
+      preview.style.display = "none";
+      document.getElementById("upload-area").style.display = "block";
+      document.getElementById("img-url").value = "";
+      document.getElementById("img-file").value = "";
+    }
+
+    // ── PRODUCT FORM ──
+    function saveProduct() {
+      const id     = document.getElementById("edit-id").value;
+      const name   = document.getElementById("f-name").value.trim();
+      const cat    = document.getElementById("f-category").value;
+      const desc   = document.getElementById("f-desc").value.trim();
+      const price  = parseFloat(document.getElementById("f-price").value);
+      const orig   = parseFloat(document.getElementById("f-original").value) || null;
+      const sizesRaw = document.getElementById("f-sizes").value;
+      const badge  = document.getElementById("f-badge").value || null;
+      const errEl  = document.getElementById("form-error");
+      const okEl   = document.getElementById("form-success");
+
+      errEl.style.display = "none";
+      okEl.style.display = "none";
+
+      if (!name || !cat || isNaN(price) || price <= 0) {
+        errEl.textContent = "Please fill in Name, Category, and a valid Price.";
+        errEl.style.display = "block";
+        return;
+      }
+
+      const image = currentImageData || "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&q=80";
+      const sizes = sizesRaw
+        ? sizesRaw.split(",").map(s => s.trim()).filter(Boolean)
+        : ["38","39","40","41","42"];
+
+      const products = getProducts();
+
+      if (id) {
+        // Editing existing
+        const idx = products.findIndex(p => p.id === id);
+        if (idx > -1) {
+          products[idx] = { ...products[idx], name, category: cat, description: desc, price, originalPrice: orig, sizes, image, badge };
+        }
+        okEl.textContent = `✓ "${name}" updated successfully.`;
+      } else {
+        // New product
+        const newId = "p" + Date.now();
+        products.push({ id: newId, name, category: cat, description: desc, price, originalPrice: orig, sizes, image, badge, active: true });
+        okEl.textContent = `✓ "${name}" added to the store.`;
+      }
+
+      saveProducts(products);
+      okEl.style.display = "block";
+      resetForm();
+      renderProductsTable();
+      updateStats();
+    }
+
+    function editProduct(id) {
+      const p = getProducts().find(p => p.id === id);
+      if (!p) return;
+
+      document.getElementById("edit-id").value        = p.id;
+      document.getElementById("f-name").value         = p.name;
+      document.getElementById("f-category").value     = p.category;
+      document.getElementById("f-desc").value         = p.description;
+      document.getElementById("f-price").value        = p.price;
+      document.getElementById("f-original").value     = p.originalPrice || "";
+      document.getElementById("f-sizes").value        = p.sizes.join(", ");
+      document.getElementById("f-badge").value        = p.badge || "";
+      document.getElementById("form-title").textContent = "Edit Shoe";
+      document.getElementById("cancel-btn").style.display = "inline-block";
+
+      if (p.image) {
+        currentImageData = p.image;
+        showPreview(p.image);
+        if (p.image.startsWith("http")) document.getElementById("img-url").value = p.image;
+      }
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function toggleActive(id) {
+      const products = getProducts();
+      const p = products.find(p => p.id === id);
+      if (p) { p.active = !p.active; saveProducts(products); renderProductsTable(); updateStats(); }
+    }
+
+    function deleteProduct(id) {
+      if (!confirm("Delete this product? This cannot be undone.")) return;
+      const products = getProducts().filter(p => p.id !== id);
+      saveProducts(products);
+      renderProductsTable();
+      updateStats();
+    }
+
+    function resetForm() {
+      document.getElementById("edit-id").value = "";
+      document.getElementById("f-name").value = "";
+      document.getElementById("f-category").value = "";
+      document.getElementById("f-desc").value = "";
+      document.getElementById("f-price").value = "";
+      document.getElementById("f-original").value = "";
+      document.getElementById("f-sizes").value = "";
+      document.getElementById("f-badge").value = "";
+      document.getElementById("form-title").textContent = "Add New Shoe";
+      document.getElementById("cancel-btn").style.display = "none";
+      document.getElementById("form-error").style.display = "none";
+      document.getElementById("form-success").style.display = "none";
+      clearImagePreview();
+    }
+
+    // ── RENDER PRODUCTS TABLE ──
+    function renderProductsTable() {
+      const products = getProducts();
+      const tbody = document.getElementById("products-tbody");
+      if (products.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--sand);padding:1.5rem">No products yet. Add one!</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = products.map(p => `
+        <tr>
+          <td><img src="${p.image}" alt="${p.name}"></td>
+          <td><strong>${p.name}</strong><br><span style="font-size:.75rem;color:var(--forest)">${p.badge ? p.badge : ''}</span></td>
+          <td>${p.category}</td>
+          <td><strong>R${p.price.toLocaleString()}</strong>${p.originalPrice ? `<br><span style="text-decoration:line-through;color:var(--sand);font-size:.8rem">R${p.originalPrice.toLocaleString()}</span>` : ''}</td>
+          <td><span class="tbl-badge ${p.active ? '' : 'inactive'}">${p.active ? 'Live' : 'Hidden'}</span></td>
+          <td style="white-space:nowrap">
+            <button class="icon-btn" onclick="editProduct('${p.id}')" title="Edit">Edit</button>
+            <button class="icon-btn" onclick="toggleActive('${p.id}')" title="${p.active ? 'Hide' : 'Show'}">${p.active ? 'Hide' : 'Show'}</button>
+            <button class="icon-btn" onclick="deleteProduct('${p.id}')" title="Delete">Delete</button>
+          </td>
+        </tr>`).join("");
+    }
+
+    // ── RENDER ORDERS ──
+    function renderOrders() {
+      const orders = getOrders();
+      const container = document.getElementById("orders-list");
+      if (orders.length === 0) {
+        container.innerHTML = `<p style="color:var(--sand);font-size:.88rem;text-align:center;padding:1rem">No orders yet.</p>`;
+        return;
+      }
+      container.innerHTML = orders.map(o => `
+        <div class="order-card">
+          <div>
+            <div class="order-id">📦 ${o.id}</div>
+            <div class="order-items">${o.items}</div>
+            <div style="font-size:.78rem;color:var(--sand);margin-top:.15rem">${o.date}</div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:flex-end;gap:.4rem">
+            <div class="order-total">R${o.total.toLocaleString()}</div>
+            <div>
+              <span class="order-status ${o.status === 'open' ? 'status-open' : 'status-done'}">${o.status === 'open' ? 'Open' : 'Done'}</span>
+              <button class="icon-btn" onclick="toggleOrderStatus('${o.id}')" title="Toggle status" style="font-size:.8rem">${o.status === 'open' ? '✅' : '🔄'}</button>
+            </div>
+          </div>
+        </div>`).join("");
+    }
+
+    function toggleOrderStatus(id) {
+      const orders = getOrders();
+      const o = orders.find(o => o.id === id);
+      if (o) { o.status = o.status === "open" ? "done" : "open"; saveOrders(orders); renderOrders(); updateStats(); }
+    }
+
+    function clearOrders() {
+      if (!confirm("Clear all orders?")) return;
+      saveOrders([]);
+      renderOrders();
+      updateStats();
+    }
+
+    // ── STATS ──
+    function updateStats() {
+      const products = getProducts();
+      const orders = getOrders();
+      document.getElementById("stat-products").textContent = products.filter(p => p.active).length;
+      document.getElementById("stat-orders").textContent = orders.filter(o => o.status === "open").length;
+      const revenue = orders.reduce((sum, o) => sum + (o.total || 0), 0);
+      document.getElementById("stat-revenue").textContent = "R" + revenue.toLocaleString();
+    }
+
+    // ── INIT ──
+    renderProductsTable();
+    renderOrders();
+    updateStats();
+  </script>
+
+</body>
+</html>
