@@ -11,9 +11,10 @@
   <!-- NAVBAR -->
   <nav>
     <a href="index.html" class="nav-logo">Sole <span>&</span> Soul</a>
-    <ul class="nav-links">
+    <ul class="nav-links" id="admin-nav-links">
       <li><a href="index.html">View Store</a></li>
     </ul>
+    <button class="nav-menu-toggle" type="button" aria-expanded="false" aria-controls="admin-nav-links">Menu</button>
     <button class="btn-primary" id="logout-btn" style="font-size:.85rem; padding:.5rem 1.2rem">Log Out</button>
   </nav>
 
@@ -33,11 +34,11 @@
       </div>
       <div class="stat-card">
         <div class="stat-num" id="stat-orders">0</div>
-        <div class="stat-label">Open Orders</div>
+        <div class="stat-label">Open Requests</div>
       </div>
       <div class="stat-card">
         <div class="stat-num" id="stat-revenue">R0</div>
-        <div class="stat-label">Total Order Value</div>
+        <div class="stat-label">Request Value</div>
       </div>
     </div>
 
@@ -152,8 +153,8 @@
         <!-- Orders Panel -->
         <div class="mgmt-card">
           <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1rem; padding-bottom:.8rem; border-bottom:1px solid var(--beige)">
-            <h2 style="margin:0; border:none; padding:0">Recent Orders</h2>
-            <button onclick="clearOrders()" style="font-size:.78rem; color:var(--terracotta); background:none; border:none; cursor:pointer; font-family:var(--font-body)">Clear All</button>
+            <h2 style="margin:0; border:none; padding:0">WhatsApp Order Requests</h2>
+            <button data-clear-orders style="font-size:.78rem; color:var(--terracotta); background:none; border:none; cursor:pointer; font-family:var(--font-body)">Clear All</button>
           </div>
           <div class="orders-list" id="orders-list">
             <p style="color:var(--sand); font-size:.88rem; text-align:center; padding:1rem">No orders yet.</p>
@@ -166,7 +167,7 @@
 
   <script src="js/shoes.js"></script>
   <script>
-    // ── AUTH GUARD ──
+    // ── DEMO-ONLY AUTH GATE (not production security) ──
     if (localStorage.getItem("ss_admin") !== "true") {
       window.location.href = "login.html";
     }
@@ -330,15 +331,15 @@
       }
       tbody.innerHTML = products.map(p => `
         <tr>
-          <td><img src="${p.image}" alt="${p.name}"></td>
-          <td><strong>${p.name}</strong><br><span style="font-size:.75rem;color:var(--forest)">${p.badge ? p.badge : ''}</span></td>
-          <td>${p.category}</td>
+          <td><img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}"></td>
+          <td><strong>${escapeHtml(p.name)}</strong><br><span style="font-size:.75rem;color:var(--forest)">${escapeHtml(p.badge || '')}</span></td>
+          <td>${escapeHtml(p.category)}</td>
           <td><strong>R${p.price.toLocaleString()}</strong>${p.originalPrice ? `<br><span style="text-decoration:line-through;color:var(--sand);font-size:.8rem">R${p.originalPrice.toLocaleString()}</span>` : ''}</td>
           <td><span class="tbl-badge ${p.active ? '' : 'inactive'}">${p.active ? 'Live' : 'Hidden'}</span></td>
           <td style="white-space:nowrap">
-            <button class="icon-btn" onclick="editProduct('${p.id}')" title="Edit">Edit</button>
-            <button class="icon-btn" onclick="toggleActive('${p.id}')" title="${p.active ? 'Hide' : 'Show'}">${p.active ? 'Hide' : 'Show'}</button>
-            <button class="icon-btn" onclick="deleteProduct('${p.id}')" title="Delete">Delete</button>
+            <button class="icon-btn" data-product-action="edit" data-id="${escapeHtml(p.id)}" title="Edit">Edit</button>
+            <button class="icon-btn" data-product-action="toggle" data-id="${escapeHtml(p.id)}" title="${p.active ? 'Hide' : 'Show'}">${p.active ? 'Hide' : 'Show'}</button>
+            <button class="icon-btn" data-product-action="delete" data-id="${escapeHtml(p.id)}" title="Delete">Delete</button>
           </td>
         </tr>`).join("");
     }
@@ -354,15 +355,15 @@
       container.innerHTML = orders.map(o => `
         <div class="order-card">
           <div>
-            <div class="order-id">📦 ${o.id}</div>
-            <div class="order-items">${o.items}</div>
-            <div style="font-size:.78rem;color:var(--sand);margin-top:.15rem">${o.date}</div>
+            <div class="order-id">📦 ${escapeHtml(o.id)}</div>
+            <div class="order-items">${escapeHtml(o.items)}</div>
+            <div style="font-size:.78rem;color:var(--sand);margin-top:.15rem">${escapeHtml(o.date)}</div>
           </div>
           <div style="display:flex;flex-direction:column;align-items:flex-end;gap:.4rem">
             <div class="order-total">R${o.total.toLocaleString()}</div>
             <div>
               <span class="order-status ${o.status === 'open' ? 'status-open' : 'status-done'}">${o.status === 'open' ? 'Open' : 'Done'}</span>
-              <button class="icon-btn" onclick="toggleOrderStatus('${o.id}')" title="Toggle status" style="font-size:.8rem">${o.status === 'open' ? '✅' : '🔄'}</button>
+              <button class="icon-btn" data-order-id="${escapeHtml(o.id)}" title="Toggle status" style="font-size:.8rem">${o.status === 'open' ? '✅' : '🔄'}</button>
             </div>
           </div>
         </div>`).join("");
@@ -390,6 +391,22 @@
       const revenue = orders.reduce((sum, o) => sum + (o.total || 0), 0);
       document.getElementById("stat-revenue").textContent = "R" + revenue.toLocaleString();
     }
+
+    // Use data attributes instead of inline JavaScript handlers so editable
+    // values remain text and cannot become executable code.
+    document.addEventListener("click", event => {
+      const productButton = event.target.closest("[data-product-action]");
+      if (productButton) {
+        const { productAction, id } = productButton.dataset;
+        if (productAction === "edit") editProduct(id);
+        if (productAction === "toggle") toggleActive(id);
+        if (productAction === "delete") deleteProduct(id);
+        return;
+      }
+      const orderButton = event.target.closest("[data-order-id]");
+      if (orderButton) toggleOrderStatus(orderButton.dataset.orderId);
+      if (event.target.closest("[data-clear-orders]")) clearOrders();
+    });
 
     // ── INIT ──
     renderProductsTable();

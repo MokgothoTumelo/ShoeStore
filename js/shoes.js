@@ -116,6 +116,14 @@ function saveOrders(orders) {
   localStorage.setItem("ss_orders", JSON.stringify(orders));
 }
 
+// Escape all values that are rendered into HTML. Product data is editable in
+// this demo and must be treated as untrusted even when it comes from storage.
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, char => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+}
+
 // ── ORDER NUMBER GENERATOR ───────────────────
 function generateOrderNumber() {
   const prefix = "SS";
@@ -212,17 +220,17 @@ function renderCartItems() {
     if (!p) return "";
     return `
       <div class="cart-item">
-        <img class="cart-item-img" src="${p.image}" alt="${p.name}">
+        <img class="cart-item-img" src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}">
         <div class="cart-item-info">
-          <div class="cart-item-name">${p.name}</div>
-          <div class="cart-item-size">Size ${item.size}</div>
+          <div class="cart-item-name">${escapeHtml(p.name)}</div>
+          <div class="cart-item-size">Size ${escapeHtml(item.size)}</div>
           <div class="cart-item-price">${CONFIG.currency}${(p.price * item.qty).toLocaleString()}</div>
         </div>
         <div class="cart-item-qty">
-          <button class="qty-btn" onclick="changeQty('${item.productId}','${item.size}',-1)">−</button>
+          <button class="qty-btn" data-cart-action="decrease" data-product-id="${escapeHtml(item.productId)}" data-size="${escapeHtml(item.size)}" aria-label="Decrease quantity">−</button>
           <span>${item.qty}</span>
-          <button class="qty-btn" onclick="changeQty('${item.productId}','${item.size}',1)">+</button>
-          <button class="qty-btn" onclick="removeFromCart('${item.productId}','${item.size}')" style="color:#C0392B">✕</button>
+          <button class="qty-btn" data-cart-action="increase" data-product-id="${escapeHtml(item.productId)}" data-size="${escapeHtml(item.size)}" aria-label="Increase quantity">+</button>
+          <button class="qty-btn" data-cart-action="remove" data-product-id="${escapeHtml(item.productId)}" data-size="${escapeHtml(item.size)}" style="color:#C0392B" aria-label="Remove item">✕</button>
         </div>
       </div>`;
   }).join("");
@@ -256,7 +264,13 @@ function sendWhatsAppOrder() {
     `*Total: ${CONFIG.currency}${getCartTotal().toLocaleString()}*\n\n` +
     `Please confirm availability and provide payment details. Thank you!`;
 
-  // Save order record
+  const url = `https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(message)}`;
+  const orderWindow = window.open(url, "_blank");
+  if (!orderWindow) {
+    showToast("WhatsApp could not be opened. Allow pop-ups and try again.");
+    return;
+  }
+  orderWindow.opener = null;
   const orders = getOrders();
   orders.unshift({
     id: orderNumber,
@@ -269,13 +283,7 @@ function sendWhatsAppOrder() {
     status: "open",
   });
   saveOrders(orders);
-
-  const url = `https://wa.me/${CONFIG.whatsappNumber}?text=${encodeURIComponent(message)}`;
-  window.open(url, "_blank");
-  showToast(`Order #${orderNumber} sent via WhatsApp!`);
-  saveCart([]);
-  updateCartUI();
-  renderCartItems();
+  showToast("WhatsApp opened. Your cart is saved until you remove its items.");
 }
 
 // ── PRODUCT CARD RENDERER ─────────────────────
@@ -284,26 +292,26 @@ function renderProductCard(product) {
     ? `<span>${CONFIG.currency}${product.originalPrice.toLocaleString()}</span>`
     : "";
   const badge = product.badge
-    ? `<div class="product-badge">${product.badge}</div>`
+    ? `<div class="product-badge">${escapeHtml(product.badge)}</div>`
     : "";
   const sizes = product.sizes.map(s =>
-    `<button class="size-btn" onclick="selectSize(this,'${product.id}')">${s}</button>`
+    `<button class="size-btn" data-size="${escapeHtml(s)}" aria-pressed="false">${escapeHtml(s)}</button>`
   ).join("");
 
   return `
-    <div class="product-card" data-id="${product.id}">
+    <div class="product-card" data-id="${escapeHtml(product.id)}">
       <div class="product-img-wrap">
-        <img src="${product.image}" alt="${product.name}" loading="lazy">
+        <img src="${escapeHtml(product.image)}" alt="${escapeHtml(product.name)}" loading="lazy">
         ${badge}
       </div>
       <div class="product-info">
-        <div class="product-category">${product.category}</div>
-        <div class="product-name">${product.name}</div>
-        <div class="product-desc">${product.description}</div>
+        <div class="product-category">${escapeHtml(product.category)}</div>
+        <div class="product-name">${escapeHtml(product.name)}</div>
+        <div class="product-desc">${escapeHtml(product.description)}</div>
         <div class="product-sizes">${sizes}</div>
         <div class="product-footer">
           <div class="product-price">${originalPrice}${CONFIG.currency}${product.price.toLocaleString()}</div>
-          <button class="add-to-cart-btn" onclick="addToCartFromCard('${product.id}')">Add to Cart</button>
+          <button class="add-to-cart-btn">Add to Cart</button>
         </div>
       </div>
     </div>`;
@@ -313,6 +321,7 @@ function selectSize(btn, productId) {
   const card = btn.closest(".product-card");
   card.querySelectorAll(".size-btn").forEach(b => b.classList.remove("selected"));
   btn.classList.add("selected");
+  card.querySelectorAll(".size-btn").forEach(b => b.setAttribute("aria-pressed", String(b === btn)));
 }
 
 function addToCartFromCard(productId) {
@@ -340,11 +349,38 @@ function showToast(msg) {
 document.addEventListener("DOMContentLoaded", () => {
   updateCartUI();
 
+  document.querySelectorAll(".nav-menu-toggle").forEach(button => {
+    button.addEventListener("click", () => {
+      const menu = document.getElementById(button.getAttribute("aria-controls"));
+      const isOpen = menu?.classList.toggle("open") || false;
+      button.setAttribute("aria-expanded", String(isOpen));
+    });
+  });
+
   // Cart open/close
   document.getElementById("cart-btn")?.addEventListener("click", openCart);
   document.getElementById("cart-overlay")?.addEventListener("click", closeCart);
   document.getElementById("cart-close")?.addEventListener("click", closeCart);
   document.getElementById("whatsapp-order-btn")?.addEventListener("click", sendWhatsAppOrder);
+
+  document.addEventListener("click", event => {
+    const sizeButton = event.target.closest(".size-btn");
+    if (sizeButton) {
+      selectSize(sizeButton, sizeButton.closest(".product-card")?.dataset.id);
+      return;
+    }
+    const addButton = event.target.closest(".add-to-cart-btn");
+    if (addButton) {
+      const card = addButton.closest(".product-card");
+      addToCart(card?.dataset.id, card?.querySelector(".size-btn.selected")?.dataset.size || null);
+      return;
+    }
+    const cartButton = event.target.closest("[data-cart-action]");
+    if (!cartButton) return;
+    const { productId, size, cartAction } = cartButton.dataset;
+    if (cartAction === "remove") removeFromCart(productId, size);
+    else changeQty(productId, size, cartAction === "increase" ? 1 : -1);
+  });
 
   // Mark active nav link
   const path = window.location.pathname;
