@@ -134,7 +134,7 @@ nav {
   min-height: 480px;
   position: relative;
   overflow: hidden;
-  background-image: url('shoes3.jfif');
+  background-image: url('./css/shoes3.jfif');
   background-size: auto;
   
 }
