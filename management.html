@@ -86,6 +86,15 @@
           </div>
 
           <div class="form-group">
+            <label for="f-gender">Audience</label>
+            <select id="f-gender">
+              <option value="Unisex">Unisex</option>
+              <option value="Men">Men</option>
+              <option value="Women">Women</option>
+            </select>
+          </div>
+
+          <div class="form-group">
             <label>Description</label>
             <textarea id="f-desc" placeholder="Short product description..."></textarea>
           </div>
@@ -103,7 +112,8 @@
 
           <div class="form-group">
             <label>Available Sizes (comma-separated)</label>
-            <input type="text" id="f-sizes" placeholder="37, 38, 39, 40, 41, 42, 43">
+            <input type="text" id="f-sizes" placeholder="5, 6, 7, 8, 9, 10">
+            <small style="display:block;color:var(--forest);margin-top:.3rem">Enter the sizes available for this shoe, separated by commas.</small>
           </div>
 
           <div class="form-group">
@@ -140,6 +150,7 @@
                   <th>Image</th>
                   <th>Name</th>
                   <th>Category</th>
+                  <th>Audience</th>
                   <th>Price</th>
                   <th>Status</th>
                   <th>Actions</th>
@@ -227,6 +238,7 @@
       const orig   = parseFloat(document.getElementById("f-original").value) || null;
       const sizesRaw = document.getElementById("f-sizes").value;
       const badge  = document.getElementById("f-badge").value || null;
+      const gender = document.getElementById("f-gender").value || "Unisex";
       const errEl  = document.getElementById("form-error");
       const okEl   = document.getElementById("form-success");
 
@@ -242,7 +254,7 @@
       const image = currentImageData || "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&q=80";
       const sizes = sizesRaw
         ? sizesRaw.split(",").map(s => s.trim()).filter(Boolean)
-        : ["38","39","40","41","42"];
+        : ["5","6","7","8","9","10"];
 
       const products = getProducts();
 
@@ -250,13 +262,13 @@
         // Editing existing
         const idx = products.findIndex(p => p.id === id);
         if (idx > -1) {
-          products[idx] = { ...products[idx], name, category: cat, description: desc, price, originalPrice: orig, sizes, image, badge };
+          products[idx] = { ...products[idx], name, category: cat, description: desc, price, originalPrice: orig, sizes, image, badge, gender };
         }
         okEl.textContent = `✓ "${name}" updated successfully.`;
       } else {
         // New product
         const newId = "p" + Date.now();
-        products.push({ id: newId, name, category: cat, description: desc, price, originalPrice: orig, sizes, image, badge, active: true });
+        products.push({ id: newId, name, category: cat, description: desc, price, originalPrice: orig, sizes, image, badge, gender, active: true });
         okEl.textContent = `✓ "${name}" added to the store.`;
       }
 
@@ -274,6 +286,7 @@
       document.getElementById("edit-id").value        = p.id;
       document.getElementById("f-name").value         = p.name;
       document.getElementById("f-category").value     = p.category;
+      document.getElementById("f-gender").value       = p.gender || "Unisex";
       document.getElementById("f-desc").value         = p.description;
       document.getElementById("f-price").value        = p.price;
       document.getElementById("f-original").value     = p.originalPrice || "";
@@ -309,6 +322,7 @@
       document.getElementById("edit-id").value = "";
       document.getElementById("f-name").value = "";
       document.getElementById("f-category").value = "";
+      document.getElementById("f-gender").value = "Unisex";
       document.getElementById("f-desc").value = "";
       document.getElementById("f-price").value = "";
       document.getElementById("f-original").value = "";
@@ -326,7 +340,7 @@
       const products = getProducts();
       const tbody = document.getElementById("products-tbody");
       if (products.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;color:var(--sand);padding:1.5rem">No products yet. Add one!</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--sand);padding:1.5rem">No products yet. Add one!</td></tr>`;
         return;
       }
       tbody.innerHTML = products.map(p => `
@@ -334,6 +348,7 @@
           <td><img src="${escapeHtml(p.image)}" alt="${escapeHtml(p.name)}"></td>
           <td><strong>${escapeHtml(p.name)}</strong><br><span style="font-size:.75rem;color:var(--forest)">${escapeHtml(p.badge || '')}</span></td>
           <td>${escapeHtml(p.category)}</td>
+          <td>${escapeHtml(p.gender || 'Unisex')}</td>
           <td><strong>R${p.price.toLocaleString()}</strong>${p.originalPrice ? `<br><span style="text-decoration:line-through;color:var(--sand);font-size:.8rem">R${p.originalPrice.toLocaleString()}</span>` : ''}</td>
           <td><span class="tbl-badge ${p.active ? '' : 'inactive'}">${p.active ? 'Live' : 'Hidden'}</span></td>
           <td style="white-space:nowrap">

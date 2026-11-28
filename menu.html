@@ -38,6 +38,37 @@
     <button class="cat-chip" onclick="filterCategory('Boots', this)">Boots</button>
   </div>
 
+  <section class="shop-filter-panel" aria-label="Filter shoes">
+    <div class="shop-filter-heading">
+      <div>
+        <h2>Find your pair</h2>
+        <p>Filter by audience, size, and price.</p>
+      </div>
+      <button class="filter-reset" id="reset-filters" type="button">Reset filters</button>
+    </div>
+    <div class="shop-filter-controls">
+      <label>Shop for
+        <select id="filter-gender">
+          <option value="all">Everyone</option>
+          <option value="men">Men</option>
+          <option value="women">Women</option>
+        </select>
+      </label>
+      <label>Size
+        <select id="filter-size">
+          <option value="all">Any size</option>
+        </select>
+      </label>
+      <label>Minimum price (R)
+        <input id="filter-min-price" type="number" min="0" placeholder="No minimum">
+      </label>
+      <label>Maximum price (R)
+        <input id="filter-max-price" type="number" min="0" placeholder="No maximum">
+      </label>
+    </div>
+    <p class="filter-results" id="filter-results" aria-live="polite"></p>
+  </section>
+
   <!-- PRODUCT GRID -->
   <section class="products-section">
     <div class="products-grid" id="shop-grid">
@@ -45,7 +76,7 @@
     </div>
     <div id="no-results" style="display:none; text-align:center; padding:3rem; color:var(--sand)">
       <div style="font-size:3rem">👟</div>
-      <p style="margin-top:.5rem">No shoes in this category yet.</p>
+      <p style="margin-top:.5rem">No shoes match those filters. Try changing or resetting them.</p>
     </div>
   </section>
 
@@ -96,14 +127,50 @@
       renderShop();
     }
 
+    function resetShopFilters() {
+      document.getElementById("filter-gender").value = "all";
+      document.getElementById("filter-size").value = "all";
+      document.getElementById("filter-min-price").value = "";
+      document.getElementById("filter-max-price").value = "";
+      currentCategory = "all";
+      document.querySelectorAll(".cat-chip").forEach((button, index) => button.classList.toggle("active", index === 0));
+      renderShop();
+    }
+
+    function populateSizeFilter() {
+      const sizeFilter = document.getElementById("filter-size");
+      const selectedSize = sizeFilter.value;
+      const sizes = [...new Set(getProducts()
+        .filter(product => product.active)
+        .flatMap(product => product.sizes || [])
+        .map(String))]
+        .sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      sizeFilter.innerHTML = '<option value="all">Any size</option>' +
+        sizes.map(size => `<option value="${escapeHtml(size)}">${escapeHtml(size)}</option>`).join("");
+      if (sizes.includes(selectedSize)) sizeFilter.value = selectedSize;
+    }
+
     function renderShop() {
       const products = getProducts().filter(p => p.active);
-      const filtered = currentCategory === "all"
+      const categoryFiltered = currentCategory === "all"
         ? products
         : products.filter(p => p.category === currentCategory);
+      const gender = document.getElementById("filter-gender").value;
+      const size = document.getElementById("filter-size").value;
+      const minPrice = document.getElementById("filter-min-price").value;
+      const maxPrice = document.getElementById("filter-max-price").value;
+      const filtered = categoryFiltered.filter(product => {
+        const productGender = (product.gender || "Unisex").toLowerCase();
+        const matchesGender = gender === "all" || productGender === "unisex" || productGender === gender;
+        const matchesSize = size === "all" || product.sizes.map(String).includes(size);
+        const matchesMin = minPrice === "" || product.price >= Number(minPrice);
+        const matchesMax = maxPrice === "" || product.price <= Number(maxPrice);
+        return matchesGender && matchesSize && matchesMin && matchesMax;
+      });
 
       const grid = document.getElementById("shop-grid");
       const noResults = document.getElementById("no-results");
+      document.getElementById("filter-results").textContent = `${filtered.length} ${filtered.length === 1 ? "shoe" : "shoes"} found`;
 
       if (filtered.length === 0) {
         grid.innerHTML = "";
@@ -114,6 +181,13 @@
       }
     }
 
+    ["filter-gender", "filter-size", "filter-min-price", "filter-max-price"].forEach(id => {
+      document.getElementById(id).addEventListener("input", renderShop);
+      document.getElementById(id).addEventListener("change", renderShop);
+    });
+    document.getElementById("reset-filters").addEventListener("click", resetShopFilters);
+
+    populateSizeFilter();
     renderShop();
   </script>
 

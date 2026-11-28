@@ -19,7 +19,8 @@ const SAMPLE_PRODUCTS = [
     description: "Cushioned sole with earthy suede upper.",
     price: 1290,
     originalPrice: 1599,
-    sizes: ["37","38","39","40","41","42","43","44"],
+    sizes: ["5","6","7","8","9","10"],
+    gender: "Unisex",
     image: "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&q=80",
     badge: "Sale",
     active: true,
@@ -31,7 +32,8 @@ const SAMPLE_PRODUCTS = [
     description: "Minimal canvas with natural rubber outsole.",
     price: 890,
     originalPrice: null,
-    sizes: ["36","37","38","39","40","41","42"],
+    sizes: ["5","6","7","8","9","10"],
+    gender: "Unisex",
     image: "https://images.unsplash.com/photo-1549298916-b41d501d3772?w=600&q=80",
     badge: "New",
     active: true,
@@ -43,7 +45,8 @@ const SAMPLE_PRODUCTS = [
     description: "Premium suede high-top with contrast stitching.",
     price: 1650,
     originalPrice: null,
-    sizes: ["38","39","40","41","42","43","44","45"],
+    sizes: ["5","6","7","8","9","10"],
+    gender: "Unisex",
     image: "https://images.unsplash.com/photo-1460353581641-37baddab0fa2?w=600&q=80",
     badge: null,
     active: true,
@@ -55,7 +58,8 @@ const SAMPLE_PRODUCTS = [
     description: "Durable outsole for court and street.",
     price: 1099,
     originalPrice: 1299,
-    sizes: ["37","38","39","40","41","42","43"],
+    sizes: ["5","6","7","8","9","10"],
+    gender: "Unisex",
     image: "https://images.unsplash.com/photo-1595950653106-6c9ebd614d3a?w=600&q=80",
     badge: "Sale",
     active: true,
@@ -67,7 +71,8 @@ const SAMPLE_PRODUCTS = [
     description: "Effortless slip-on in warm tones.",
     price: 750,
     originalPrice: null,
-    sizes: ["36","37","38","39","40","41"],
+    sizes: ["5","6","7","8","9","10"],
+    gender: "Unisex",
     image: "https://images.unsplash.com/photo-1600185365483-26d7a4cc7519?w=600&q=80",
     badge: "New",
     active: true,
@@ -79,7 +84,8 @@ const SAMPLE_PRODUCTS = [
     description: "Ankle boot with natural leather and lugged sole.",
     price: 2100,
     originalPrice: null,
-    sizes: ["38","39","40","41","42","43","44"],
+    sizes: ["5","6","7","8","9","10"],
+    gender: "Unisex",
     image: "https://images.unsplash.com/photo-1542394673-84a5a8c6e3cc?w=600&q=80",
     badge: null,
     active: true,
@@ -89,13 +95,31 @@ const SAMPLE_PRODUCTS = [
 // ── STORAGE HELPERS ──────────────────────────
 function getProducts() {
   const saved = localStorage.getItem("ss_products");
-  if (saved) return JSON.parse(saved);
+  if (saved) {
+    const products = JSON.parse(saved);
+    if (localStorage.getItem("ss_size_display_v2") !== "true") {
+      products.forEach(product => {
+        // Convert the six original demo shoes from EU-style sizes to the new
+        // demo range. Custom products keep the sizes set in management.
+        const sample = SAMPLE_PRODUCTS.some(item => item.id === product.id);
+        if (sample && product.sizes?.some(size => Number(size) >= 30)) {
+          product.sizes = ["5", "6", "7", "8", "9", "10"];
+        }
+        if (!product.gender) product.gender = "Unisex";
+      });
+      localStorage.setItem("ss_size_display_v2", "true");
+      localStorage.setItem("ss_products", JSON.stringify(products));
+    }
+    return products;
+  }
+  localStorage.setItem("ss_size_display_v2", "true");
   localStorage.setItem("ss_products", JSON.stringify(SAMPLE_PRODUCTS));
   return SAMPLE_PRODUCTS;
 }
 
 function saveProducts(products) {
   localStorage.setItem("ss_products", JSON.stringify(products));
+  localStorage.setItem("ss_size_display_v2", "true");
 }
 
 function getCart() {
