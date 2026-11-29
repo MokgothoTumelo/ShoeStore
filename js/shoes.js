@@ -324,6 +324,10 @@ function renderSpecialsPage() {
 
 // ── INIT ON DOM READY ─────────────────────────
 document.addEventListener("DOMContentLoaded", () => {
+  document.querySelectorAll("[data-store-whatsapp]").forEach(link => {
+    link.href = `https://wa.me/${CONFIG.whatsappNumber}`;
+  });
+
   document.querySelectorAll(".nav-menu-toggle").forEach(button => {
     button.addEventListener("click", () => {
       const menu = document.getElementById(button.getAttribute("aria-controls"));
