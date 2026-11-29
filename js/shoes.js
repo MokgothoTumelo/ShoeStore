@@ -324,6 +324,15 @@ function renderSpecialsPage() {
 
 // ── INIT ON DOM READY ─────────────────────────
 document.addEventListener("DOMContentLoaded", () => {
+  const phoneDigits = CONFIG.whatsappNumber.replace(/\D/g, "");
+  const phoneText = phoneDigits.startsWith("27") && phoneDigits.length === 11
+    ? `+27 ${phoneDigits.slice(2, 4)} ${phoneDigits.slice(4, 7)} ${phoneDigits.slice(7)}`
+    : `+${phoneDigits}`;
+  document.querySelectorAll("[data-store-phone]").forEach(link => {
+    link.href = `tel:+${phoneDigits}`;
+    const label = link.querySelector("[data-store-phone-text]");
+    if (label) label.textContent = phoneText;
+  });
   document.querySelectorAll("[data-store-whatsapp]").forEach(link => {
     link.href = `https://wa.me/${CONFIG.whatsappNumber}`;
   });
