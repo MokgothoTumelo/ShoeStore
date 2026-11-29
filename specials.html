@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Specials — Sole & Soul</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <nav>
+    <a href="index.html" class="nav-logo">Sole <span>&</span> Soul</a>
+    <ul class="nav-links" id="store-nav-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="menu.html">Shop</a></li>
+      <li><a href="specials.html" class="active">Specials</a></li>
+    </ul>
+    <button class="nav-menu-toggle" type="button" aria-expanded="false" aria-controls="store-nav-links">Menu</button>
+    <button class="nav-cart" id="cart-btn">Cart <span class="cart-count" style="display:none">0</span></button>
+  </nav>
+
+  <header class="specials-page-heading">
+    <span class="hero-eyebrow">Limited-time offers</span>
+    <h1>Specials worth stepping into.</h1>
+    <p>Browse the latest offers from Sole & Soul.</p>
+  </header>
+
+  <main>
+    <div id="specials-page-banner" class="specials-page-banner-wrap"></div>
+    <section class="products-section">
+      <div class="products-grid" id="specials-grid"></div>
+      <div id="specials-empty" class="specials-empty" style="display:none">
+        <h2>No specials at the moment</h2>
+        <p>Check back soon for the next offer.</p>
+        <a href="menu.html" class="btn-primary">Browse all shoes</a>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="footer-logo">Sole & Soul</div>
+    <p>Premium footwear, naturally chosen.</p>
+    <ul class="footer-links">
+      <li><a href="index.html">Home</a></li>
+      <li><a href="menu.html">Shop</a></li>
+      <li><a href="specials.html">Specials</a></li>
+      <li><a href="login.html" class="footer-admin-link">Admin</a></li>
+    </ul>
+    <p style="font-size:.78rem;color:rgba(255,255,255,0.3)">&copy; 2026 Sole & Soul. All rights reserved.</p>
+  </footer>
+
+  <div class="cart-overlay" id="cart-overlay"></div>
+  <div class="cart-sidebar" id="cart-sidebar">
+    <div class="cart-header"><h3>Your Cart</h3><button class="cart-close" id="cart-close">✕</button></div>
+    <div class="cart-items" id="cart-items"></div>
+    <div class="cart-footer">
+      <div class="cart-subtotal"><span>Subtotal</span><span id="cart-subtotal-amount">R0</span></div>
+      <button class="whatsapp-btn" id="whatsapp-order-btn">Order via WhatsApp</button>
+    </div>
+  </div>
+
+  <script src="js/shoes.js"></script>
+  <script>renderSpecialsPage();</script>
+</body>
+</html>

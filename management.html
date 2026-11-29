@@ -127,6 +127,28 @@
             </select>
           </div>
 
+          <div class="special-editor">
+            <label class="special-toggle"><input type="checkbox" id="f-is-special"> Show this shoe in Specials</label>
+            <div class="form-group">
+              <label for="f-special-price">Special price (R, optional)</label>
+              <input type="number" id="f-special-price" min="0" step="0.01" placeholder="Leave blank for offer-only deals">
+            </div>
+            <div class="form-group">
+              <label for="f-special-discount">Discount percentage (optional)</label>
+              <input type="number" id="f-special-discount" min="1" max="99" step="1" placeholder="e.g. 50">
+              <small style="display:block;color:var(--forest);margin-top:.3rem">Use either a special price or a discount percentage.</small>
+            </div>
+            <div class="form-group">
+              <label for="f-special-offer">Offer headline</label>
+              <input type="text" id="f-special-offer" maxlength="80" placeholder="e.g. 50% OFF or Buy 3, save 10%">
+              <small style="display:block;color:var(--forest);margin-top:.3rem">This headline is shown to customers. Use the discount or special price above to change the item price.</small>
+            </div>
+            <div class="form-group">
+              <label for="f-special-description">Offer description (optional)</label>
+              <input type="text" id="f-special-description" maxlength="140" placeholder="Short details shown on the offer banner">
+            </div>
+          </div>
+
           <div style="display:flex; gap:.8rem">
             <button class="btn-full" id="save-btn" onclick="saveProduct()">Save Product</button>
             <button class="btn-secondary" id="cancel-btn" onclick="resetForm()" style="white-space:nowrap; padding:.9rem 1.2rem; border-radius:50px; display:none">Cancel</button>
@@ -152,6 +174,7 @@
                   <th>Category</th>
                   <th>Audience</th>
                   <th>Price</th>
+                  <th>Special</th>
                   <th>Status</th>
                   <th>Actions</th>
                 </tr>
@@ -239,6 +262,13 @@
       const sizesRaw = document.getElementById("f-sizes").value;
       const badge  = document.getElementById("f-badge").value || null;
       const gender = document.getElementById("f-gender").value || "Unisex";
+      const specialActive = document.getElementById("f-is-special").checked;
+      const specialPriceRaw = document.getElementById("f-special-price").value;
+      const specialPrice = specialPriceRaw === "" ? null : parseFloat(specialPriceRaw);
+      const specialDiscountRaw = document.getElementById("f-special-discount").value;
+      const specialDiscount = specialDiscountRaw === "" ? null : parseFloat(specialDiscountRaw);
+      const specialOffer = document.getElementById("f-special-offer").value.trim();
+      const specialDescription = document.getElementById("f-special-description").value.trim();
       const errEl  = document.getElementById("form-error");
       const okEl   = document.getElementById("form-success");
 
@@ -247,6 +277,17 @@
 
       if (!name || !cat || isNaN(price) || price <= 0) {
         errEl.textContent = "Please fill in Name, Category, and a valid Price.";
+        errEl.style.display = "block";
+        return;
+      }
+
+      if (specialPrice !== null && (!Number.isFinite(specialPrice) || specialPrice <= 0 || specialPrice >= price)) {
+        errEl.textContent = "Special price must be greater than 0 and lower than the regular price.";
+        errEl.style.display = "block";
+        return;
+      }
+      if (specialDiscount !== null && (!Number.isFinite(specialDiscount) || specialDiscount <= 0 || specialDiscount >= 100 || specialPrice !== null)) {
+        errEl.textContent = "Enter a discount from 1% to 99%, or use a special price. Use one pricing method at a time.";
         errEl.style.display = "block";
         return;
       }
@@ -262,13 +303,13 @@
         // Editing existing
         const idx = products.findIndex(p => p.id === id);
         if (idx > -1) {
-          products[idx] = { ...products[idx], name, category: cat, description: desc, price, originalPrice: orig, sizes, image, badge, gender };
+          products[idx] = { ...products[idx], name, category: cat, description: desc, price, originalPrice: orig, sizes, image, badge, gender, specialActive, specialPrice, specialDiscount, specialOffer, specialDescription };
         }
         okEl.textContent = `✓ "${name}" updated successfully.`;
       } else {
         // New product
         const newId = "p" + Date.now();
-        products.push({ id: newId, name, category: cat, description: desc, price, originalPrice: orig, sizes, image, badge, gender, active: true });
+        products.push({ id: newId, name, category: cat, description: desc, price, originalPrice: orig, sizes, image, badge, gender, specialActive, specialPrice, specialDiscount, specialOffer, specialDescription, active: true });
         okEl.textContent = `✓ "${name}" added to the store.`;
       }
 
@@ -287,6 +328,11 @@
       document.getElementById("f-name").value         = p.name;
       document.getElementById("f-category").value     = p.category;
       document.getElementById("f-gender").value       = p.gender || "Unisex";
+      document.getElementById("f-is-special").checked = Boolean(p.specialActive);
+      document.getElementById("f-special-price").value = p.specialPrice || "";
+      document.getElementById("f-special-discount").value = p.specialDiscount || "";
+      document.getElementById("f-special-offer").value = p.specialOffer || "";
+      document.getElementById("f-special-description").value = p.specialDescription || "";
       document.getElementById("f-desc").value         = p.description;
       document.getElementById("f-price").value        = p.price;
       document.getElementById("f-original").value     = p.originalPrice || "";
@@ -323,6 +369,11 @@
       document.getElementById("f-name").value = "";
       document.getElementById("f-category").value = "";
       document.getElementById("f-gender").value = "Unisex";
+      document.getElementById("f-is-special").checked = false;
+      document.getElementById("f-special-price").value = "";
+      document.getElementById("f-special-discount").value = "";
+      document.getElementById("f-special-offer").value = "";
+      document.getElementById("f-special-description").value = "";
       document.getElementById("f-desc").value = "";
       document.getElementById("f-price").value = "";
       document.getElementById("f-original").value = "";
@@ -340,7 +391,7 @@
       const products = getProducts();
       const tbody = document.getElementById("products-tbody");
       if (products.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:var(--sand);padding:1.5rem">No products yet. Add one!</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--sand);padding:1.5rem">No products yet. Add one!</td></tr>`;
         return;
       }
       tbody.innerHTML = products.map(p => `
@@ -350,6 +401,7 @@
           <td>${escapeHtml(p.category)}</td>
           <td>${escapeHtml(p.gender || 'Unisex')}</td>
           <td><strong>R${p.price.toLocaleString()}</strong>${p.originalPrice ? `<br><span style="text-decoration:line-through;color:var(--sand);font-size:.8rem">R${p.originalPrice.toLocaleString()}</span>` : ''}</td>
+          <td>${p.specialActive ? `<span class="tbl-badge">${escapeHtml(getSpecialHeadline(p))}</span>` : '—'}</td>
           <td><span class="tbl-badge ${p.active ? '' : 'inactive'}">${p.active ? 'Live' : 'Hidden'}</span></td>
           <td style="white-space:nowrap">
             <button class="icon-btn" data-product-action="edit" data-id="${escapeHtml(p.id)}" title="Edit">Edit</button>

@@ -122,6 +122,37 @@ function saveProducts(products) {
   localStorage.setItem("ss_size_display_v2", "true");
 }
 
+function isSpecial(product) {
+  return Boolean(product?.specialActive);
+}
+
+function getProductPrice(product) {
+  const specialPrice = Number(product?.specialPrice);
+  const regularPrice = Number(product?.price || 0);
+  if (!isSpecial(product)) return regularPrice;
+  if (Number.isFinite(specialPrice) && specialPrice > 0) return specialPrice;
+  const discount = Number(product?.specialDiscount);
+  return Number.isFinite(discount) && discount > 0 && discount < 100
+    ? Math.round(regularPrice * (1 - discount / 100) * 100) / 100
+    : regularPrice;
+}
+
+function getSpecialProducts() {
+  return getProducts().filter(product => product.active && isSpecial(product));
+}
+
+function getSpecialHeadline(product) {
+  if (product.specialOffer?.trim()) return product.specialOffer.trim();
+  if (Number(product.specialDiscount) > 0) return `${Number(product.specialDiscount)}% OFF`;
+  const specialPrice = getProductPrice(product);
+  const regularPrice = Number(product.price || 0);
+  if (specialPrice < regularPrice && regularPrice > 0) {
+    const percent = Math.round((1 - specialPrice / regularPrice) * 100);
+    return `${percent}% OFF`;
+  }
+  return "Special offer";
+}
+
 function getCart() {
   const saved = localStorage.getItem("ss_cart");
   return saved ? JSON.parse(saved) : [];
@@ -194,7 +225,7 @@ function getCartTotal() {
   const products = getProducts();
   return cart.reduce((sum, item) => {
     const p = products.find(p => p.id === item.productId);
-    return p ? sum + p.price * item.qty : sum;
+    return p ? sum + getProductPrice(p) * item.qty : sum;
   }, 0);
 }
 
@@ -248,7 +279,7 @@ function renderCartItems() {
         <div class="cart-item-info">
           <div class="cart-item-name">${escapeHtml(p.name)}</div>
           <div class="cart-item-size">Size ${escapeHtml(item.size)}</div>
-          <div class="cart-item-price">${CONFIG.currency}${(p.price * item.qty).toLocaleString()}</div>
+          <div class="cart-item-price">${CONFIG.currency}${(getProductPrice(p) * item.qty).toLocaleString()}</div>
         </div>
         <div class="cart-item-qty">
           <button class="qty-btn" data-cart-action="decrease" data-product-id="${escapeHtml(item.productId)}" data-size="${escapeHtml(item.size)}" aria-label="Decrease quantity">−</button>
@@ -277,7 +308,7 @@ function sendWhatsAppOrder() {
   let lines = cart.map(item => {
     const p = products.find(p => p.id === item.productId);
     if (!p) return "";
-    return `  • ${p.name} | Size: ${item.size} | Qty: ${item.qty} | ${CONFIG.currency}${(p.price * item.qty).toLocaleString()}`;
+    return `  • ${p.name} | Size: ${item.size} | Qty: ${item.qty} | ${CONFIG.currency}${(getProductPrice(p) * item.qty).toLocaleString()}`;
   }).filter(Boolean);
 
   const message =
@@ -312,11 +343,18 @@ function sendWhatsAppOrder() {
 
 // ── PRODUCT CARD RENDERER ─────────────────────
 function renderProductCard(product) {
-  const originalPrice = product.originalPrice
-    ? `<span>${CONFIG.currency}${product.originalPrice.toLocaleString()}</span>`
+  const displayPrice = getProductPrice(product);
+  const comparePrice = isSpecial(product) && displayPrice < Number(product.price)
+    ? Number(product.price)
+    : Number(product.originalPrice || 0);
+  const originalPrice = comparePrice > displayPrice
+    ? `<span>${CONFIG.currency}${comparePrice.toLocaleString()}</span>`
     : "";
-  const badge = product.badge
-    ? `<div class="product-badge">${escapeHtml(product.badge)}</div>`
+  const badge = isSpecial(product) || product.badge
+    ? `<div class="product-badge">${isSpecial(product) ? "Special" : escapeHtml(product.badge)}</div>`
+    : "";
+  const offer = isSpecial(product) && product.specialOffer
+    ? `<div class="product-promo">${escapeHtml(product.specialOffer)}</div>`
     : "";
   const sizes = product.sizes.map(s =>
     `<button class="size-btn" data-size="${escapeHtml(s)}" aria-pressed="false">${escapeHtml(s)}</button>`
@@ -332,9 +370,10 @@ function renderProductCard(product) {
         <div class="product-category">${escapeHtml(product.category)}</div>
         <div class="product-name">${escapeHtml(product.name)}</div>
         <div class="product-desc">${escapeHtml(product.description)}</div>
+        ${offer}
         <div class="product-sizes">${sizes}</div>
         <div class="product-footer">
-          <div class="product-price">${originalPrice}${CONFIG.currency}${product.price.toLocaleString()}</div>
+          <div class="product-price">${originalPrice}${CONFIG.currency}${displayPrice.toLocaleString()}</div>
           <button class="add-to-cart-btn">Add to Cart</button>
         </div>
       </div>
@@ -352,6 +391,119 @@ function addToCartFromCard(productId) {
   const card = document.querySelector(`.product-card[data-id="${productId}"]`);
   const selected = card?.querySelector(".size-btn.selected");
   addToCart(productId, selected?.textContent?.trim() || null);
+}
+
+// ── SPECIAL OFFERS ───────────────────────────
+function setupSpecialsBanner(container) {
+  const products = getSpecialProducts();
+  if (!container || products.length === 0) return;
+
+  container.innerHTML = `
+    <section class="specials-banner" aria-label="Special offers">
+      <img class="specials-banner-image" alt="">
+      <div class="specials-banner-shade"></div>
+      <button class="specials-banner-arrow previous" type="button" aria-label="Previous offer">‹</button>
+      <div class="specials-banner-copy" aria-live="polite">
+        <span class="specials-banner-kicker">Special offer</span>
+        <h2 class="specials-banner-title"></h2>
+        <p class="specials-banner-message"></p>
+      </div>
+      <button class="specials-banner-arrow next" type="button" aria-label="Next offer">›</button>
+      <div class="specials-banner-dots" aria-label="Offer slides"></div>
+    </section>`;
+
+  let currentIndex = 0;
+  const banner = container.querySelector(".specials-banner");
+  const image = banner.querySelector(".specials-banner-image");
+  const title = banner.querySelector(".specials-banner-title");
+  const message = banner.querySelector(".specials-banner-message");
+  const dots = banner.querySelector(".specials-banner-dots");
+
+  function show(index) {
+    currentIndex = (index + products.length) % products.length;
+    const product = products[currentIndex];
+    image.src = product.image;
+    image.alt = product.name;
+    title.textContent = getSpecialHeadline(product);
+    message.textContent = product.specialDescription || product.name;
+    dots.querySelectorAll("button").forEach((dot, dotIndex) => {
+      dot.classList.toggle("active", dotIndex === currentIndex);
+      dot.setAttribute("aria-current", String(dotIndex === currentIndex));
+    });
+  }
+
+  dots.innerHTML = products.map((product, index) =>
+    `<button type="button" aria-label="Show offer ${index + 1}: ${escapeHtml(product.name)}"></button>`
+  ).join("");
+  banner.querySelector(".previous").addEventListener("click", () => show(currentIndex - 1));
+  banner.querySelector(".next").addEventListener("click", () => show(currentIndex + 1));
+  dots.addEventListener("click", event => {
+    const button = event.target.closest("button");
+    if (button) show([...dots.children].indexOf(button));
+  });
+  show(0);
+
+  let timer = null;
+  const stop = () => clearInterval(timer);
+  const start = () => {
+    stop();
+    if (products.length > 1) timer = setInterval(() => show(currentIndex + 1), 5000);
+  };
+  if (products.length > 1) {
+    banner.addEventListener("mouseenter", stop);
+    banner.addEventListener("mouseleave", start);
+    start();
+  } else {
+    banner.querySelectorAll(".specials-banner-arrow, .specials-banner-dots").forEach(el => el.remove());
+  }
+  return stop;
+}
+
+function initSpecialsPopup() {
+  const path = window.location.pathname.toLowerCase();
+  if (!path.endsWith("index.html") && !path.endsWith("menu.html") && path !== "/") return;
+  const products = getSpecialProducts();
+  if (products.length === 0) return;
+
+  const now = new Date();
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+  if (localStorage.getItem("ss_specials_popup_date") === today) return;
+  localStorage.setItem("ss_specials_popup_date", today);
+
+  const overlay = document.createElement("div");
+  overlay.className = "specials-popup-overlay";
+  overlay.innerHTML = `
+    <section class="specials-popup" role="dialog" aria-modal="true" aria-labelledby="specials-popup-title">
+      <button class="specials-popup-close" type="button" aria-label="Close special offers">×</button>
+      <h2 id="specials-popup-title">Don't miss these specials</h2>
+      <div id="popup-specials-banner"></div>
+      <div class="specials-popup-products">${products.slice(0, 4).map(renderProductCard).join("")}</div>
+      <a class="specials-view-all" href="specials.html">View Specials</a>
+    </section>`;
+  document.body.appendChild(overlay);
+
+  const stopBanner = setupSpecialsBanner(overlay.querySelector("#popup-specials-banner"));
+  const escapeToClose = event => {
+    if (event.key === "Escape" && document.body.contains(overlay)) close();
+  };
+  const close = () => {
+    document.removeEventListener("keydown", escapeToClose);
+    stopBanner?.();
+    overlay.remove();
+  };
+  overlay.querySelector(".specials-popup-close").addEventListener("click", close);
+  overlay.addEventListener("click", event => { if (event.target === overlay) close(); });
+  document.addEventListener("keydown", escapeToClose);
+  setTimeout(() => overlay.querySelector(".specials-popup-close")?.focus(), 0);
+}
+
+function renderSpecialsPage() {
+  const grid = document.getElementById("specials-grid");
+  if (!grid) return;
+  const products = getSpecialProducts();
+  grid.innerHTML = products.map(renderProductCard).join("");
+  document.getElementById("specials-empty").style.display = products.length ? "none" : "block";
+  setupSpecialsBanner(document.getElementById("specials-page-banner"));
 }
 
 // ── TOAST ────────────────────────────────────
@@ -386,6 +538,7 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("cart-overlay")?.addEventListener("click", closeCart);
   document.getElementById("cart-close")?.addEventListener("click", closeCart);
   document.getElementById("whatsapp-order-btn")?.addEventListener("click", sendWhatsAppOrder);
+  initSpecialsPopup();
 
   document.addEventListener("click", event => {
     const sizeButton = event.target.closest(".size-btn");
