@@ -61,7 +61,7 @@ function addToCart(productId, size) {
   saveCart(cart);
   updateCartUI();
   renderCartItems();
-  showCartToast("Added to your bag.");
+  openCart();
 }
 
 function removeFromCart(productId, size) {

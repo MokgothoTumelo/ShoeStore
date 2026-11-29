@@ -3,83 +3,40 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sole & Soul — Premium Footwear</title>
+  <title>Specials — Sole & Soul</title>
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/cart.css">
 </head>
 <body>
-
-  <!-- NAVBAR -->
   <nav>
     <a href="index.html" class="nav-logo">Sole <span>&</span> Soul</a>
     <ul class="nav-links" id="store-nav-links">
-      <li><a href="index.html" class="active">Home</a></li>
+      <li><a href="index.html">Home</a></li>
       <li><a href="menu.html">Shop</a></li>
-      <li><a href="specials.html">Specials</a></li>
+      <li><a href="specials.html" class="active">Specials</a></li>
     </ul>
-    <button class="nav-menu-toggle" type="button" aria-expanded="false" aria-controls="store-nav-links">Menu</button>
-    <button class="nav-cart" id="cart-btn" type="button" aria-expanded="false" aria-controls="cart-sidebar">
-       Cart
-      <span class="cart-count" style="display:none">0</span>
-    </button>
+    <button class="nav-menu-toggle" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="store-nav-links"><span class="nav-menu-icon" aria-hidden="true"><span></span><span></span><span></span></span></button>
+    <button class="nav-cart" id="cart-btn" type="button" aria-expanded="false" aria-controls="cart-sidebar">Cart <span class="cart-count" style="display:none">0</span></button>
   </nav>
 
-  <!-- HERO -->
-  <section class="hero">
-    <div class="hero-inner">
-      <span class="hero-eyebrow">New Arrivals 2026</span>
-      <h1>Step into<br><em>your story.</em></h1>
-      <br>
-      <div class="hero-btns">
-        <a href="menu.html" class="btn-primary">Shop Now</a>
-        <a href="menu.html" class="btn-secondary">View Collection</a>
-      </div>
-    </div>
-  </section>
+  <header class="specials-page-heading">
+    <span class="hero-eyebrow">Limited-time offers</span>
+    <h1>Specials worth stepping into.</h1>
+    <p>Browse the latest offers from Sole & Soul.</p>
+  </header>
 
-  <!-- FEATURED PRODUCTS (latest 3) -->
-  <div class="section-header">
-    <h2>Featured Styles</h2>
-    <p>Carefully selected for this season</p>
-    <div class="section-divider"></div>
-  </div>
+  <main>
+    <div id="specials-page-banner" class="specials-page-banner-wrap"></div>
+    <section class="products-section">
+      <div class="products-grid" id="specials-grid"></div>
+      <div id="specials-empty" class="specials-empty" style="display:none">
+        <h2>No specials at the moment</h2>
+        <p>Check back soon for the next offer.</p>
+        <a href="menu.html" class="btn-primary">Browse all shoes</a>
+      </div>
+    </section>
+  </main>
 
-  <section class="products-section">
-    <div class="products-grid" id="featured-grid">
-      <!-- Rendered by JS -->
-    </div>
-    <div style="text-align:center; margin-top:2rem">
-      <a href="menu.html" class="btn-primary">See All Shoes</a>
-    </div>
-  </section>
-
-  <!-- WHY US STRIP -->
-  <section style="background:var(--white); padding:2.5rem 2rem; margin-top:1rem;">
-    <div style="max-width:900px; margin:0 auto; display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:2rem; text-align:center;">
-      <div>
-        <div style="font-size:2rem;margin-bottom:.5rem"></div>
-        <strong style="color:var(--bark)">Fast Delivery</strong>
-        <p style="font-size:.85rem;color:var(--forest);margin-top:.3rem">Nationwide delivery within 3–5 days</p>
-      </div>
-      <div>
-        <div style="font-size:2rem;margin-bottom:.5rem"></div>
-        <strong style="color:var(--bark)">Authentic Pairs</strong>
-        <p style="font-size:.85rem;color:var(--forest);margin-top:.3rem">Every pair verified and quality checked</p>
-      </div>
-      <div>
-        <div style="font-size:2rem;margin-bottom:.5rem"></div>
-        <strong style="color:var(--bark)">Order via WhatsApp</strong>
-        <p style="font-size:.85rem;color:var(--forest);margin-top:.3rem">Add to cart & send your order in seconds</p>
-      </div>
-      <div>
-        <div style="font-size:2rem;margin-bottom:.5rem"></div>
-        <strong style="color:var(--bark)">Easy Returns</strong>
-        <p style="font-size:.85rem;color:var(--forest);margin-top:.3rem">7-day hassle-free exchange policy</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- FOOTER -->
   <footer>
     <div class="footer-logo">Sole & Soul</div>
     <p>Premium footwear, naturally chosen.</p>
@@ -89,12 +46,9 @@
       <li><a href="specials.html">Specials</a></li>
       <li><a href="login.html" class="footer-admin-link">Admin</a></li>
     </ul>
-    <p style="font-size:.78rem; color:rgba(255,255,255,0.3)">
-      &copy; 2026 Sole & Soul. All rights reserved.
-    </p>
+    <p style="font-size:.78rem;color:rgba(255,255,255,0.3)">&copy; 2026 Sole & Soul. All rights reserved.</p>
   </footer>
 
-  <!-- CART SIDEBAR -->
   <div class="cart-overlay" id="cart-overlay" hidden></div>
   <aside class="cart-sidebar" id="cart-sidebar" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="cart-title">
     <header class="cart-header">
@@ -125,11 +79,6 @@
   </aside>
   <script src="js/shoes.js"></script>
   <script src="js/cart.js"></script>
-  <script>
-    // Render 3 featured products
-    const products = getProducts().filter(p => p.active).slice(0, 3);
-    document.getElementById("featured-grid").innerHTML = products.map(renderProductCard).join("");
-  </script>
-
+  <script>renderSpecialsPage();</script>
 </body>
 </html>

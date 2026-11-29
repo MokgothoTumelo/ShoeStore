@@ -443,7 +443,7 @@ nav {
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  margin-bottom: 1rem;
+  margin-bottom: 0;
 }
 
 .shop-filter-heading h2 {
@@ -457,6 +457,26 @@ nav {
   color: var(--forest);
   font-size: .85rem;
 }
+.shop-filter-heading .filter-results { margin: .25rem 0 0; }
+.shop-filter-content[hidden] { display: none; }
+.shop-filter-content:not([hidden]) { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--beige); }
+.shop-filter-toggle {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  gap: .45rem;
+  padding: .5rem .9rem;
+  border: 1px solid var(--sand);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--bark);
+  font: 600 .88rem var(--font-body);
+  cursor: pointer;
+}
+.shop-filter-toggle:hover { background: var(--beige); }
+.filter-chevron { display: inline-block; font-size: 1rem; transition: transform .2s ease; }
+.shop-filter-toggle[aria-expanded="true"] .filter-chevron { transform: rotate(180deg); }
 
 .shop-filter-controls {
   display: grid;
@@ -497,6 +517,7 @@ nav {
 
 .filter-reset:hover { background: var(--beige); }
 .filter-results { margin-top: .8rem; }
+.filter-actions { display: flex; justify-content: flex-end; margin-top: .9rem; }
 
 /* ── SPECIAL OFFERS PAGE AND ROTATING BANNER ── */
 .specials-page-heading {
@@ -954,16 +975,22 @@ footer p { font-size: 0.88rem; margin-bottom: 1rem; }
   .mgmt-grid { grid-template-columns: 1fr; }
   .stats-row { grid-template-columns: 1fr 1fr; }
   .nav-menu-toggle {
-    display: inline-flex;
-    align-items: center;
+    display: inline-grid;
+    place-items: center;
+    width: 46px;
+    height: 44px;
+    padding: 0;
     background: var(--white);
     border: 1px solid var(--sand);
-    border-radius: 50px;
+    border-radius: 10px;
     color: var(--bark);
-    padding: .45rem .85rem;
-    font: inherit;
     cursor: pointer;
   }
+  .nav-menu-icon { display: flex; width: 20px; flex-direction: column; gap: 5px; }
+  .nav-menu-icon span { display: block; width: 20px; height: 2px; border-radius: 2px; background: currentColor; transition: transform .2s ease, opacity .2s ease; }
+  .nav-menu-toggle[aria-expanded="true"] .nav-menu-icon span:first-child { transform: translateY(7px) rotate(45deg); }
+  .nav-menu-toggle[aria-expanded="true"] .nav-menu-icon span:nth-child(2) { opacity: 0; }
+  .nav-menu-toggle[aria-expanded="true"] .nav-menu-icon span:last-child { transform: translateY(-7px) rotate(-45deg); }
   .nav-links {
     display: none;
     position: absolute;
@@ -976,8 +1003,21 @@ footer p { font-size: 0.88rem; margin-bottom: 1rem; }
     box-shadow: 0 8px 16px var(--shadow);
   }
   .nav-links.open { display: flex; flex-direction: column; gap: .8rem; }
+  nav .nav-cart { order: 3; }
+  nav .nav-menu-toggle { order: 4; }
   .hero { padding: 3rem 1.5rem; }
-  .products-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+  .products-section { padding: 1rem .75rem 3rem; }
+  .products-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .85rem; }
+  .product-img-wrap { height: clamp(125px, 32vw, 190px); }
+  .product-info { padding: .8rem; }
+  .product-category { font-size: .65rem; letter-spacing: .8px; }
+  .product-name { font-size: .95rem; }
+  .product-desc { font-size: .78rem; }
+  .product-sizes { gap: .25rem; }
+  .size-btn { padding: .16rem .38rem; font-size: .7rem; }
+  .product-footer { align-items: stretch; flex-direction: column; gap: .55rem; }
+  .product-price { font-size: 1.05rem; }
+  .add-to-cart-btn { width: 100%; padding: .5rem .55rem; }
   .btn-secondary { margin-left: 0; margin-top: 0.8rem; }
   .hero-btns { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
   .shop-filter-panel { margin: 0 1rem 1.5rem; padding: 1.2rem; }
@@ -987,6 +1027,16 @@ footer p { font-size: 0.88rem; margin-bottom: 1rem; }
 }
 
 @media (max-width: 480px) {
+  nav { gap: .45rem; padding: 0 .85rem; }
+  .nav-logo { font-size: 1.35rem; }
+  nav #logout-btn { padding: .45rem .75rem !important; }
+  .products-section { padding: .8rem .65rem 2.5rem; }
+  .products-grid { gap: .65rem; }
+  .product-info { padding: .65rem; }
+  .product-name { font-size: .88rem; }
+  .product-desc { font-size: .74rem; }
+  .size-btn { padding: .14rem .3rem; font-size: .66rem; }
+  .product-price { font-size: .98rem; }
   .shop-filter-controls { grid-template-columns: 1fr; }
   .specials-popup-overlay { padding: .5rem; }
   .specials-popup { padding: 1.25rem .8rem; max-height: 96vh; }
