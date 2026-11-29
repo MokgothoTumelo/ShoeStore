@@ -243,14 +243,29 @@ function updateCartUI() {
 }
 
 function openCart() {
-  document.getElementById("cart-overlay")?.classList.add("open");
-  document.getElementById("cart-sidebar")?.classList.add("open");
+  const overlay = document.getElementById("cart-overlay");
+  const sidebar = document.getElementById("cart-sidebar");
+  if (!overlay || !sidebar) return;
+  overlay.classList.add("open");
+  sidebar.classList.add("open");
+  document.body.classList.add("cart-open");
+  document.getElementById("cart-btn")?.setAttribute("aria-expanded", "true");
+  document.addEventListener("keydown", handleCartEscape);
+  setTimeout(() => document.getElementById("cart-close")?.focus(), 0);
   renderCartItems();
 }
 
 function closeCart() {
   document.getElementById("cart-overlay")?.classList.remove("open");
   document.getElementById("cart-sidebar")?.classList.remove("open");
+  document.body.classList.remove("cart-open");
+  document.getElementById("cart-btn")?.setAttribute("aria-expanded", "false");
+  document.removeEventListener("keydown", handleCartEscape);
+  document.getElementById("cart-btn")?.focus();
+}
+
+function handleCartEscape(event) {
+  if (event.key === "Escape") closeCart();
 }
 
 function renderCartItems() {
@@ -537,6 +552,18 @@ document.addEventListener("DOMContentLoaded", () => {
   document.getElementById("cart-btn")?.addEventListener("click", openCart);
   document.getElementById("cart-overlay")?.addEventListener("click", closeCart);
   document.getElementById("cart-close")?.addEventListener("click", closeCart);
+  const cartSidebar = document.getElementById("cart-sidebar");
+  let touchStartX = 0;
+  let touchStartY = 0;
+  cartSidebar?.addEventListener("touchstart", event => {
+    touchStartX = event.changedTouches[0].screenX;
+    touchStartY = event.changedTouches[0].screenY;
+  }, { passive: true });
+  cartSidebar?.addEventListener("touchend", event => {
+    const deltaX = event.changedTouches[0].screenX - touchStartX;
+    const deltaY = event.changedTouches[0].screenY - touchStartY;
+    if (deltaX > 90 && Math.abs(deltaX) > Math.abs(deltaY) * 1.3) closeCart();
+  }, { passive: true });
   document.getElementById("whatsapp-order-btn")?.addEventListener("click", sendWhatsAppOrder);
   initSpecialsPopup();
 
