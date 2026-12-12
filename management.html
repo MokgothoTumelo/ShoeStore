@@ -33,6 +33,35 @@
       .stat-card .stat-num { font-size: 1.4rem; }
       .stat-card .stat-label { font-size: .7rem; }
     }
+    /* Profit & Stock */
+    .fin-section { margin-top: 2rem; display: flex; flex-direction: column; gap: 1.5rem; }
+    .fin-title { font-family: var(--font-display); font-size: 1.5rem; color: var(--bark); }
+    .fin-sub { font-size: .85rem; color: var(--forest); margin-top: .2rem; }
+    .fin-forms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem; }
+    .fin-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem 1rem; }
+    .fin-row .form-group { margin-bottom: 0; }
+    .fin-row .full { grid-column: 1 / -1; }
+    .fin-table { width: 100%; border-collapse: collapse; font-size: .86rem; min-width: 640px; }
+    .fin-table th { background: var(--beige); color: var(--bark); font-size: .75rem; text-transform: uppercase; letter-spacing: .5px; padding: .6rem .7rem; text-align: right; }
+    .fin-table td { padding: .65rem .7rem; border-bottom: 1px solid var(--beige); text-align: right; white-space: nowrap; }
+    .fin-table th:first-child, .fin-table td:first-child { text-align: left; }
+    .fin-pos { color: #065F46; font-weight: 700; }
+    .fin-neg { color: #C0392B; font-weight: 700; }
+    .fin-chart { display: flex; align-items: stretch; gap: .6rem; height: 150px; margin: 1rem 0 .3rem; }
+    .fin-bar-col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; font-size: .7rem; color: var(--forest); }
+    .fin-bar-area { flex: 1; width: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; position: relative; border-bottom: 1px solid var(--sand); }
+    .fin-bar { width: min(44px, 80%); border-radius: 5px; background: var(--clay); min-height: 2px; }
+    .fin-bar.neg { background: #C0392B; }
+    .fin-list { max-height: 220px; overflow-y: auto; margin-top: 1rem; font-size: .84rem; }
+    .fin-item { display: flex; justify-content: space-between; align-items: center; gap: .6rem; padding: .5rem 0; border-bottom: 1px solid var(--beige); }
+    .fin-item small { color: var(--forest); display: block; }
+    .fin-del { background: none; border: 0; color: var(--terracotta); cursor: pointer; font-size: .78rem; font-family: var(--font-body); }
+    .fin-actions { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .6rem; }
+    .fin-export { background: var(--bark); color: var(--white); border: 0; border-radius: 50px; padding: .6rem 1.2rem; font: 600 .85rem var(--font-body); cursor: pointer; }
+    .fin-save { width: 100%; margin-top: 1rem; }
+    .fin-msg { font-size: .82rem; margin-top: .6rem; display: none; color: #C0392B; }
+    @media (max-width: 1000px) { .fin-forms { grid-template-columns: minmax(0, 1fr); } }
+    @media (max-width: 480px) { .fin-row { grid-template-columns: minmax(0, 1fr); } }
   </style>
 </head>
 <body>
@@ -52,7 +81,7 @@
     <!-- HEADER -->
     <div class="mgmt-header">
       <h1>Owner Dashboard</h1>
-      <span style="font-size:.88rem; color:var(--forest)">Manage your products & orders</span>
+      <span style="font-size:.88rem; color:var(--forest)">Manage your products, orders & profit</span>
     </div>
 
     <!-- STATS ROW -->
@@ -227,6 +256,67 @@
 
       </div>
     </div>
+
+    <!-- PROFIT & STOCK -->
+    <section class="fin-section" id="finance">
+      <div>
+        <h2 class="fin-title">Profit &amp; Stock</h2>
+        <p class="fin-sub">Profit counts only orders marked <strong>Done</strong>. Profit = sales − cost of the stock sold − expenses.</p>
+      </div>
+
+      <div class="mgmt-card">
+        <div class="fin-actions">
+          <h2 style="margin:0;border:none;padding:0">Monthly summary</h2>
+          <button type="button" class="fin-export" id="fin-export">Export CSV</button>
+        </div>
+        <div class="fin-chart" id="fin-chart" aria-label="Profit per month"></div>
+        <div style="overflow-x:auto">
+          <table class="fin-table">
+            <thead><tr><th>Month</th><th>Stock added</th><th>Units sold</th><th>Sales</th><th>Cost of sold</th><th>Expenses</th><th>Profit</th></tr></thead>
+            <tbody id="fin-months"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="fin-forms">
+        <div class="mgmt-card">
+          <h2>Add stock received</h2>
+          <div class="fin-row">
+            <div class="form-group full"><label for="st-product">Shoe</label><select id="st-product"></select></div>
+            <div class="form-group"><label for="st-qty">Quantity (pairs)</label><input type="number" id="st-qty" min="1" step="1" placeholder="10"></div>
+            <div class="form-group"><label for="st-cost">Cost per pair (R)</label><input type="number" id="st-cost" min="0" step="0.01" placeholder="600"></div>
+            <div class="form-group full"><label for="st-date">Date received</label><input type="date" id="st-date"></div>
+          </div>
+          <button type="button" class="btn-full fin-save" id="st-save">Add stock</button>
+          <div class="fin-msg" id="st-msg"></div>
+          <div class="fin-list" id="st-list"></div>
+        </div>
+
+        <div class="mgmt-card">
+          <h2>Add expense</h2>
+          <div class="fin-row">
+            <div class="form-group"><label for="ex-cat">Type</label>
+              <select id="ex-cat"><option>Delivery</option><option>Packaging</option><option>Advertising</option><option>Rent</option><option>Other</option></select></div>
+            <div class="form-group"><label for="ex-amount">Amount (R)</label><input type="number" id="ex-amount" min="0" step="0.01" placeholder="250"></div>
+            <div class="form-group"><label for="ex-date">Date</label><input type="date" id="ex-date"></div>
+            <div class="form-group"><label for="ex-note">Note (optional)</label><input type="text" id="ex-note" maxlength="80" placeholder="e.g. Courier"></div>
+          </div>
+          <button type="button" class="btn-full fin-save" id="ex-save">Add expense</button>
+          <div class="fin-msg" id="ex-msg"></div>
+          <div class="fin-list" id="ex-list"></div>
+        </div>
+      </div>
+
+      <div class="mgmt-card">
+        <h2>Stock on hand</h2>
+        <div style="overflow-x:auto">
+          <table class="fin-table">
+            <thead><tr><th>Shoe</th><th>Received</th><th>Sold</th><th>Available</th><th>Cost / pair</th><th>Stock value</th></tr></thead>
+            <tbody id="fin-stock"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
   </div>
 
   <script src="js/shoes.js"></script>
@@ -523,6 +613,7 @@
       document.getElementById("stat-orders").textContent = orders.filter(o => o.status === "open").length;
       const revenue = orders.reduce((sum, o) => sum + (Number(o.total) || 0), 0);
       document.getElementById("stat-revenue").textContent = "R" + revenue.toLocaleString();
+      renderFinance();
     }
 
     // Use data attributes instead of inline JavaScript handlers so editable
@@ -546,6 +637,140 @@
       renderProductsTable();
       renderOrders();
       updateStats();
+    });
+
+    // ── PROFIT & STOCK ──
+    const STOCK_KEY = "ss_stock", EXP_KEY = "ss_expenses";
+    const loadList = k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch { return []; } };
+    const saveList = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+    const rand = money => "R" + Number(money || 0).toLocaleString("en-ZA", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const todayStr = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+    const monthOf = v => { const d = new Date(v); return isNaN(d) ? null : d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); };
+    const monthName = k => { const [y, m] = k.split("-"); return new Date(y, m - 1, 1).toLocaleDateString("en-ZA", { month: "short", year: "numeric" }); };
+    const orderTime = o => o.ts || Date.parse(o.date) || null;
+    const signed = n => `<span class="${n < 0 ? "fin-neg" : "fin-pos"}">${n < 0 ? "−" : ""}${rand(Math.abs(n))}</span>`;
+
+    function finStats() {
+      const products = getProducts();
+      const cost = id => Number((products.find(p => p.id === id) || {}).costPrice) || 0;
+      const months = {};
+      const m = k => months[k] || (months[k] = { stockIn: 0, units: 0, sales: 0, cogs: 0, exp: 0 });
+      m(monthOf(Date.now()));
+      loadList(STOCK_KEY).forEach(e => { const k = monthOf(e.date); if (k) m(k).stockIn += e.qty * e.unitCost; });
+      loadList(EXP_KEY).forEach(e => { const k = monthOf(e.date); if (k) m(k).exp += e.amount; });
+      const sold = {};
+      getOrders().filter(o => o.status === "done").forEach(o => {
+        const k = monthOf(orderTime(o)); if (!k) return;
+        const row = m(k);
+        row.sales += Number(o.total) || 0;
+        (o.lines || []).forEach(l => {
+          row.units += l.qty; row.cogs += l.qty * cost(l.productId);
+          sold[l.productId] = (sold[l.productId] || 0) + l.qty;
+        });
+      });
+      return { months, sold, products, cost };
+    }
+
+    function renderFinance() {
+      if (!document.getElementById("fin-months")) return;
+      const { months, sold, products, cost } = finStats();
+      const keys = Object.keys(months).sort().reverse();
+      const profit = k => months[k].sales - months[k].cogs - months[k].exp;
+
+      document.getElementById("fin-months").innerHTML = keys.map(k => { const r = months[k]; return `
+        <tr><td><strong>${escapeHtml(monthName(k))}</strong></td><td>${rand(r.stockIn)}</td><td>${r.units}</td>
+        <td>${rand(r.sales)}</td><td>${rand(r.cogs)}</td><td>${rand(r.exp)}</td><td>${signed(profit(k))}</td></tr>`; }).join("");
+
+      const recent = keys.slice(0, 6).reverse();
+      const max = Math.max(1, ...recent.map(k => Math.abs(profit(k))));
+      document.getElementById("fin-chart").innerHTML = recent.map(k => {
+        const p = profit(k), h = Math.round(Math.abs(p) / max * 100);
+        return `<div class="fin-bar-col"><div class="fin-bar-area"><div class="fin-bar ${p < 0 ? "neg" : ""}" style="height:${h}%" title="${escapeHtml(monthName(k))}: ${rand(p)}"></div></div><span>${escapeHtml(monthName(k))}</span></div>`;
+      }).join("");
+
+      const received = {};
+      loadList(STOCK_KEY).forEach(e => { received[e.productId] = (received[e.productId] || 0) + e.qty; });
+      document.getElementById("fin-stock").innerHTML = products.map(p => {
+        const inQty = received[p.id] || 0, out = sold[p.id] || 0, left = inQty - out;
+        return `<tr><td><strong>${escapeHtml(p.name)}</strong></td><td>${inQty}</td><td>${out}</td>
+          <td class="${left < 0 ? "fin-neg" : ""}">${left}</td><td>${cost(p.id) ? rand(cost(p.id)) : "—"}</td><td>${rand(Math.max(left, 0) * cost(p.id))}</td></tr>`;
+      }).join("") || `<tr><td colspan="6" style="text-align:center;color:var(--sand)">No products yet.</td></tr>`;
+
+      const sel = document.getElementById("st-product"), prev = sel.value;
+      sel.innerHTML = products.map(p => `<option value="${escapeHtml(p.id)}">${escapeHtml(p.name)}</option>`).join("");
+      if (products.some(p => p.id === prev)) sel.value = prev;
+
+      const nameOf = id => (products.find(p => p.id === id) || {}).name || "Deleted product";
+      document.getElementById("st-list").innerHTML = loadList(STOCK_KEY).slice().sort((a, b) => b.date.localeCompare(a.date)).map(e => `
+        <div class="fin-item"><div>${escapeHtml(nameOf(e.productId))} × ${e.qty}<small>${escapeHtml(e.date)} · ${rand(e.unitCost)} each = ${rand(e.qty * e.unitCost)}</small></div>
+        <button type="button" class="fin-del" data-fin-del="stock" data-id="${escapeHtml(e.id)}">Delete</button></div>`).join("")
+        || `<p style="color:var(--sand);font-size:.84rem;text-align:center;padding:.8rem">No stock added yet.</p>`;
+      document.getElementById("ex-list").innerHTML = loadList(EXP_KEY).slice().sort((a, b) => b.date.localeCompare(a.date)).map(e => `
+        <div class="fin-item"><div>${escapeHtml(e.category)} — ${rand(e.amount)}<small>${escapeHtml(e.date)}${e.note ? " · " + escapeHtml(e.note) : ""}</small></div>
+        <button type="button" class="fin-del" data-fin-del="exp" data-id="${escapeHtml(e.id)}">Delete</button></div>`).join("")
+        || `<p style="color:var(--sand);font-size:.84rem;text-align:center;padding:.8rem">No expenses added yet.</p>`;
+    }
+
+    function finError(id, msg) {
+      const el = document.getElementById(id);
+      el.textContent = msg; el.style.display = msg ? "block" : "none";
+    }
+
+    function addStock() {
+      const productId = document.getElementById("st-product").value;
+      const qty = parseInt(document.getElementById("st-qty").value, 10);
+      const unitCost = parseFloat(document.getElementById("st-cost").value);
+      const date = document.getElementById("st-date").value || todayStr();
+      if (!productId || !(qty > 0) || !(unitCost >= 0) || isNaN(unitCost)) { finError("st-msg", "Choose a shoe and enter a quantity and a cost per pair."); return; }
+      const list = loadList(STOCK_KEY);
+      list.push({ id: "s" + Date.now(), productId, qty, unitCost, date });
+      if (!saveList(STOCK_KEY, list)) { finError("st-msg", "Could not save — browser storage is full."); return; }
+      const products = getProducts(), p = products.find(x => x.id === productId);
+      if (p) { p.costPrice = unitCost; saveProducts(products); }   // latest cost used for profit
+      finError("st-msg", "");
+      document.getElementById("st-qty").value = ""; document.getElementById("st-cost").value = "";
+      renderFinance();
+    }
+
+    function addExpense() {
+      const amount = parseFloat(document.getElementById("ex-amount").value);
+      const date = document.getElementById("ex-date").value || todayStr();
+      if (!(amount > 0)) { finError("ex-msg", "Enter an amount greater than 0."); return; }
+      const list = loadList(EXP_KEY);
+      list.push({ id: "e" + Date.now(), category: document.getElementById("ex-cat").value, amount, date, note: document.getElementById("ex-note").value.trim() });
+      if (!saveList(EXP_KEY, list)) { finError("ex-msg", "Could not save — browser storage is full."); return; }
+      finError("ex-msg", "");
+      document.getElementById("ex-amount").value = ""; document.getElementById("ex-note").value = "";
+      renderFinance();
+    }
+
+    function exportFinanceCsv() {
+      const { months } = finStats();
+      const q = v => `"${String(v).replace(/"/g, '""')}"`;
+      const rows = [["Month", "Stock added", "Units sold", "Sales", "Cost of sold", "Expenses", "Profit"]];
+      Object.keys(months).sort().forEach(k => { const r = months[k]; rows.push([k, r.stockIn.toFixed(2), r.units, r.sales.toFixed(2), r.cogs.toFixed(2), r.exp.toFixed(2), (r.sales - r.cogs - r.exp).toFixed(2)]); });
+      rows.push([], ["Stock received"], ["Date", "Product ID", "Qty", "Unit cost"]);
+      loadList(STOCK_KEY).forEach(e => rows.push([e.date, e.productId, e.qty, e.unitCost]));
+      rows.push([], ["Expenses"], ["Date", "Type", "Amount", "Note"]);
+      loadList(EXP_KEY).forEach(e => rows.push([e.date, e.category, e.amount, e.note || ""]));
+      const csv = rows.map(r => r.map(q).join(",")).join("\n");
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv" }));
+      a.download = "sole-and-soul-finance.csv";
+      a.click(); URL.revokeObjectURL(a.href);
+    }
+
+    document.getElementById("st-date").value = todayStr();
+    document.getElementById("ex-date").value = todayStr();
+    document.getElementById("st-save").addEventListener("click", addStock);
+    document.getElementById("ex-save").addEventListener("click", addExpense);
+    document.getElementById("fin-export").addEventListener("click", exportFinanceCsv);
+    document.addEventListener("click", event => {
+      const del = event.target.closest("[data-fin-del]");
+      if (!del || !confirm("Delete this entry?")) return;
+      const key = del.dataset.finDel === "stock" ? STOCK_KEY : EXP_KEY;
+      saveList(key, loadList(key).filter(e => e.id !== del.dataset.id));
+      renderFinance();
     });
 
     // ── INIT ──

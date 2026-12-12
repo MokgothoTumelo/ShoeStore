@@ -237,6 +237,13 @@ function sendWhatsAppOrder() {
       return `${product?.name} (size ${item.size} x${item.qty})`;
     }).join(", "),
     total: getCartTotal(),
+    ts: Date.now(),
+    lines: cart.filter(item => products.some(p => p.id === item.productId)).map(item => ({
+      productId: item.productId,
+      size: item.size,
+      qty: Number(item.qty),
+      price: getProductPrice(products.find(p => p.id === item.productId)),
+    })),
     status: "open",
   });
   saveOrders(orders);
