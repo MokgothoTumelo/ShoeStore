@@ -62,6 +62,20 @@
     .fin-msg { font-size: .82rem; margin-top: .6rem; display: none; color: #C0392B; }
     @media (max-width: 1000px) { .fin-forms { grid-template-columns: minmax(0, 1fr); } }
     @media (max-width: 480px) { .fin-row { grid-template-columns: minmax(0, 1fr); } }
+    /* Specials form */
+    .sp-question { font-weight: 700; color: var(--bark); margin-bottom: .5rem; }
+    .sp-modes { display: flex; gap: .4rem; margin-bottom: .9rem; }
+    .sp-mode { flex: 1; padding: .6rem; border: 1.5px solid var(--sand); border-radius: 50px; background: var(--white); color: var(--bark); font: 600 .88rem var(--font-body); cursor: pointer; }
+    .sp-mode.active { background: var(--bark); border-color: var(--bark); color: var(--white); }
+    .sp-chips { display: flex; flex-wrap: wrap; gap: .4rem; margin-bottom: .8rem; }
+    .sp-chip { padding: .4rem .9rem; border: 1.5px solid var(--sand); border-radius: 50px; background: var(--white); color: var(--bark); font: 600 .82rem var(--font-body); cursor: pointer; }
+    .sp-chip.active, .sp-chip:hover { border-color: var(--clay); background: var(--clay); color: var(--white); }
+    .sp-preview { margin: .2rem 0 1rem; padding: .7rem .9rem; border-radius: 10px; background: var(--white); border: 1px dashed var(--sand); font-size: .86rem; color: var(--forest); }
+    .sp-preview strong { color: var(--bark); font-size: 1rem; }
+    .sp-preview.bad { color: #C0392B; border-color: #C0392B; }
+    .sp-custom summary { cursor: pointer; font-size: .84rem; font-weight: 600; color: var(--clay); margin-bottom: .8rem; }
+    .sp-custom[open] summary { margin-bottom: 1rem; }
+    #special-fields[hidden], #sp-pct-box[hidden], #sp-price-box[hidden] { display: none; }
   </style>
 </head>
 <body>
@@ -187,24 +201,43 @@
           </div>
 
           <div class="special-editor">
-            <label class="special-toggle"><input type="checkbox" id="f-is-special"> Show this shoe in Specials</label>
-            <div class="form-group">
-              <label for="f-special-price">Special price (R, optional)</label>
-              <input type="number" id="f-special-price" min="0" step="0.01" placeholder="Leave blank for offer-only deals">
-            </div>
-            <div class="form-group">
-              <label for="f-special-discount">Discount percentage (optional)</label>
-              <input type="number" id="f-special-discount" min="1" max="99" step="1" placeholder="e.g. 50">
-              <small style="display:block;color:var(--forest);margin-top:.3rem">Use either a special price or a discount percentage.</small>
-            </div>
-            <div class="form-group">
-              <label for="f-special-offer">Offer headline</label>
-              <input type="text" id="f-special-offer" maxlength="80" placeholder="e.g. 50% OFF or Buy 3, save 10%">
-              <small style="display:block;color:var(--forest);margin-top:.3rem">This headline is shown to customers. Use the discount or special price above to change the item price.</small>
-            </div>
-            <div class="form-group">
-              <label for="f-special-description">Offer description (optional)</label>
-              <input type="text" id="f-special-description" maxlength="140" placeholder="Short details shown on the offer banner">
+            <label class="special-toggle"><input type="checkbox" id="f-is-special"> Put this shoe on special</label>
+            <div id="special-fields" hidden>
+              <p class="sp-question">How much off?</p>
+              <div class="sp-modes" role="group" aria-label="Discount type">
+                <button type="button" class="sp-mode active" id="sp-mode-pct" aria-pressed="true">% off</button>
+                <button type="button" class="sp-mode" id="sp-mode-price" aria-pressed="false">New price</button>
+              </div>
+              <div id="sp-pct-box">
+                <div class="sp-chips" aria-label="Quick discounts">
+                  <button type="button" class="sp-chip" data-pct="10">10%</button>
+                  <button type="button" class="sp-chip" data-pct="20">20%</button>
+                  <button type="button" class="sp-chip" data-pct="30">30%</button>
+                  <button type="button" class="sp-chip" data-pct="50">50%</button>
+                </div>
+                <div class="form-group">
+                  <label for="f-special-discount">Percentage off</label>
+                  <input type="number" id="f-special-discount" min="1" max="99" step="1" placeholder="e.g. 20">
+                </div>
+              </div>
+              <div id="sp-price-box" hidden>
+                <div class="form-group">
+                  <label for="f-special-price">Special price (R)</label>
+                  <input type="number" id="f-special-price" min="0" step="0.01" placeholder="e.g. 899">
+                </div>
+              </div>
+              <div class="sp-preview" id="special-preview" aria-live="polite"></div>
+              <details class="sp-custom" id="sp-custom">
+                <summary>Customise banner text (optional)</summary>
+                <div class="form-group">
+                  <label for="f-special-offer">Banner headline</label>
+                  <input type="text" id="f-special-offer" maxlength="80" placeholder="Leave blank to show e.g. 20% OFF">
+                </div>
+                <div class="form-group">
+                  <label for="f-special-description">Banner message</label>
+                  <input type="text" id="f-special-description" maxlength="140" placeholder="e.g. This weekend only">
+                </div>
+              </details>
             </div>
           </div>
 
@@ -420,21 +453,17 @@
         return;
       }
 
-      if (specialPrice !== null && (!Number.isFinite(specialPrice) || specialPrice <= 0 || specialPrice >= price)) {
-        errEl.textContent = "Special price must be greater than 0 and lower than the regular price.";
-        errEl.style.display = "block";
-        return;
-      }
-      if (specialDiscount !== null && (!Number.isFinite(specialDiscount) || specialDiscount <= 0 || specialDiscount >= 100 || specialPrice !== null)) {
-        errEl.textContent = "Enter a discount from 1% to 99%, or use a special price. Use one pricing method at a time.";
-        errEl.style.display = "block";
-        return;
-      }
-
-      if (specialActive && specialPrice === null && specialDiscount === null && !specialOffer) {
-        errEl.textContent = "To show this shoe in Specials, add a special price, a discount percentage, or an offer headline.";
-        errEl.style.display = "block";
-        return;
+      if (specialActive) {
+        const fail = msg => { errEl.textContent = msg; errEl.style.display = "block"; document.getElementById("f-is-special").scrollIntoView({ block: "center" }); };
+        if (specialPrice !== null && (!Number.isFinite(specialPrice) || specialPrice <= 0 || specialPrice >= price)) {
+          return fail(`The special price must be lower than the regular price (R${price.toLocaleString()}).`);
+        }
+        if (specialDiscount !== null && (!Number.isFinite(specialDiscount) || specialDiscount < 1 || specialDiscount > 99)) {
+          return fail("Enter a percentage between 1 and 99.");
+        }
+        if (specialPrice === null && specialDiscount === null && !specialOffer) {
+          return fail("Enter how much off: a percentage, or a new price.");
+        }
       }
 
       const image = currentImageData || "https://images.unsplash.com/photo-1542291026-7eec264c27ff?w=600&q=80";
@@ -486,6 +515,7 @@
       document.getElementById("f-special-discount").value = p.specialDiscount || "";
       document.getElementById("f-special-offer").value = p.specialOffer || "";
       document.getElementById("f-special-description").value = p.specialDescription || "";
+      refreshSpecialUI();
       document.getElementById("f-desc").value         = p.description || "";
       document.getElementById("f-price").value        = p.price;
       document.getElementById("f-original").value     = p.originalPrice || "";
@@ -530,6 +560,7 @@
       document.getElementById("f-special-discount").value = "";
       document.getElementById("f-special-offer").value = "";
       document.getElementById("f-special-description").value = "";
+      refreshSpecialUI();
       document.getElementById("f-desc").value = "";
       document.getElementById("f-price").value = "";
       document.getElementById("f-original").value = "";
@@ -638,6 +669,63 @@
       renderOrders();
       updateStats();
     });
+
+    // ── SPECIALS FORM (simple: one question, live preview) ──
+    let specialMode = "pct";
+    function setSpecialMode(mode) {
+      specialMode = mode;
+      document.getElementById("sp-mode-pct").classList.toggle("active", mode === "pct");
+      document.getElementById("sp-mode-price").classList.toggle("active", mode === "price");
+      document.getElementById("sp-mode-pct").setAttribute("aria-pressed", String(mode === "pct"));
+      document.getElementById("sp-mode-price").setAttribute("aria-pressed", String(mode === "price"));
+      document.getElementById("sp-pct-box").hidden = mode !== "pct";
+      document.getElementById("sp-price-box").hidden = mode !== "price";
+      // only one pricing method is ever saved
+      if (mode === "pct") document.getElementById("f-special-price").value = "";
+      else document.getElementById("f-special-discount").value = "";
+      updateSpecialPreview();
+    }
+    function updateSpecialPreview() {
+      const box = document.getElementById("special-preview");
+      const price = parseFloat(document.getElementById("f-price").value);
+      const pct = parseFloat(document.getElementById("f-special-discount").value);
+      const sp = parseFloat(document.getElementById("f-special-price").value);
+      const r = n => "R" + Number(n).toLocaleString("en-ZA", { maximumFractionDigits: 2 });
+      document.querySelectorAll(".sp-chip").forEach(c => c.classList.toggle("active", specialMode === "pct" && Number(c.dataset.pct) === pct));
+      box.className = "sp-preview";
+      if (!(price > 0)) { box.textContent = "Enter the regular price above to see the new price."; return; }
+      if (specialMode === "pct") {
+        if (isNaN(pct)) { box.textContent = "Pick or type a percentage to see the new price."; return; }
+        if (pct < 1 || pct > 99) { box.textContent = "Enter a percentage between 1 and 99."; box.classList.add("bad"); return; }
+        box.innerHTML = `Customers will see <s>${r(price)}</s> → <strong>${r(Math.round(price * (1 - pct / 100) * 100) / 100)}</strong> (${pct}% off)`;
+      } else {
+        if (isNaN(sp)) { box.textContent = "Type the new price to see the discount."; return; }
+        if (sp <= 0 || sp >= price) { box.textContent = `The special price must be lower than ${r(price)}.`; box.classList.add("bad"); return; }
+        box.innerHTML = `Customers will see <s>${r(price)}</s> → <strong>${r(sp)}</strong> (${Math.round((1 - sp / price) * 100)}% off)`;
+      }
+    }
+    function refreshSpecialUI() {
+      const on = document.getElementById("f-is-special").checked;
+      document.getElementById("special-fields").hidden = !on;
+      const hasPrice = document.getElementById("f-special-price").value !== "";
+      specialMode = hasPrice ? "price" : "pct";
+      document.getElementById("sp-mode-pct").classList.toggle("active", !hasPrice);
+      document.getElementById("sp-mode-price").classList.toggle("active", hasPrice);
+      document.getElementById("sp-mode-pct").setAttribute("aria-pressed", String(!hasPrice));
+      document.getElementById("sp-mode-price").setAttribute("aria-pressed", String(hasPrice));
+      document.getElementById("sp-pct-box").hidden = hasPrice;
+      document.getElementById("sp-price-box").hidden = !hasPrice;
+      document.getElementById("sp-custom").open = Boolean(document.getElementById("f-special-offer").value || document.getElementById("f-special-description").value);
+      updateSpecialPreview();
+    }
+    document.getElementById("f-is-special").addEventListener("change", refreshSpecialUI);
+    document.getElementById("sp-mode-pct").addEventListener("click", () => setSpecialMode("pct"));
+    document.getElementById("sp-mode-price").addEventListener("click", () => setSpecialMode("price"));
+    document.querySelectorAll(".sp-chip").forEach(chip => chip.addEventListener("click", () => {
+      document.getElementById("f-special-discount").value = chip.dataset.pct;
+      updateSpecialPreview();
+    }));
+    ["f-price", "f-special-discount", "f-special-price"].forEach(id => document.getElementById(id).addEventListener("input", updateSpecialPreview));
 
     // ── PROFIT & STOCK ──
     const STOCK_KEY = "ss_stock", EXP_KEY = "ss_expenses";
